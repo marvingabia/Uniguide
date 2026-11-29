@@ -411,6 +411,24 @@ app.get('/api/user-count', requireRole('guidance'), async (req, res) => {
   }
 });
 
+// All users list for sidebar panel
+app.get('/api/all-users-sidebar', requireRole('guidance'), async (req, res) => {
+  try {
+    const users = await FirestoreAdapter.getAllUsers({ role: 'student' });
+    res.json({
+      total: users.length,
+      users: users.map(u => ({
+        firstName: u.firstName || '',
+        lastName:  u.lastName  || '',
+        course:    u.course    || '',
+        email:     u.email     || ''
+      }))
+    });
+  } catch (err) {
+    res.json({ total: 0, users: [] });
+  }
+});
+
 app.get('/test-callback', (req, res) => {
   res.json({ message: 'Test callback endpoint works', path: req.path });
 });

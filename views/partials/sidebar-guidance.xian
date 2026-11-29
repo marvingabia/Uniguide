@@ -184,7 +184,97 @@
     }
     </script>
 
-    <!-- ANNOUNCEMENTS -->
+    <!-- ALL USERS - collapsible panel with total count and list -->
+    <div>
+      <button
+        type="button"
+        onclick="toggleAllUsers()"
+        style="
+          width:100%;
+          display:flex;
+          align-items:center;
+          gap:10px;
+          padding:10px 16px;
+          background:transparent;
+          border:none;
+          border-radius:10px;
+          color:rgba(255,255,255,.85);
+          font-size:.93rem;
+          font-weight:500;
+          cursor:pointer;
+          text-align:left;
+          transition:background .18s;
+        "
+        onmouseover="this.style.background='rgba(255,255,255,.08)'"
+        onmouseout="this.style.background='transparent'"
+      >
+        <span>👨‍🎓</span>
+        <span style="flex:1;">All Users</span>
+        <span
+          id="all-users-badge"
+          style="
+            background:#22c55e;
+            color:#fff;
+            border-radius:12px;
+            font-size:11px;
+            font-weight:700;
+            padding:1px 8px;
+            min-width:24px;
+            text-align:center;
+          "
+        >—</span>
+      </button>
+
+      <!-- Collapsible user list panel -->
+      <div id="all-users-panel" style="display:none;margin:0 8px 6px;">
+        <div style="background:rgba(0,0,0,.2);border-radius:10px;padding:10px;max-height:220px;overflow-y:auto;">
+          <div id="all-users-list" style="color:rgba(255,255,255,.8);font-size:12px;">
+            <div style="text-align:center;padding:8px;color:#a7f3d0;">Loading...</div>
+          </div>
+          <a href="/guidance/users" style="display:block;margin-top:8px;background:#166534;color:#fff;text-align:center;border-radius:6px;padding:5px;font-size:11px;font-weight:600;text-decoration:none;">Manage Users →</a>
+        </div>
+      </div>
+    </div>
+
+    <script>
+    var _allUsersLoaded = false;
+    var _allUsersOpen = false;
+    function toggleAllUsers() {
+      var panel = document.getElementById('all-users-panel');
+      if (!panel) return;
+      _allUsersOpen = !_allUsersOpen;
+      panel.style.display = _allUsersOpen ? 'block' : 'none';
+      if (_allUsersOpen && !_allUsersLoaded) {
+        _allUsersLoaded = true;
+        fetch('/api/all-users-sidebar')
+          .then(function(r){ return r.json(); })
+          .then(function(d){
+            // Update badge
+            var badge = document.getElementById('all-users-badge');
+            if (badge) badge.textContent = d.total || '0';
+            // Build list
+            var list = document.getElementById('all-users-list');
+            if (!list) return;
+            if (!d.users || d.users.length === 0) {
+              list.innerHTML = '<div style="text-align:center;color:#a7f3d0;padding:8px;">No users yet</div>';
+              return;
+            }
+            var html = '';
+            d.users.forEach(function(u, i) {
+              html += '<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 2px;border-bottom:1px solid rgba(255,255,255,.08);">' +
+                '<span style="font-weight:600;color:#fff;">' + (u.firstName || '') + ' ' + (u.lastName || '') + '</span>' +
+                '<span style="color:#86efac;font-size:10px;">' + (u.course || '') + '</span>' +
+                '</div>';
+            });
+            list.innerHTML = html;
+          })
+          .catch(function(){
+            var list = document.getElementById('all-users-list');
+            if (list) list.innerHTML = '<div style="color:#fca5a5;text-align:center;">Failed to load</div>';
+          });
+      }
+    }
+    </script>
     <a
       href="/guidance/announcements/new"
       class="sidebar-link {{#if (eq activePage 'announcements')}}active{{/if}}"
