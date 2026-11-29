@@ -401,6 +401,16 @@ app.get('/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
+// User count API for sidebar
+app.get('/api/user-count', requireRole('guidance'), async (req, res) => {
+  try {
+    const users = await FirestoreAdapter.getAllUsers({ role: 'student' });
+    res.json({ total: users.length });
+  } catch (err) {
+    res.json({ total: 0 });
+  }
+});
+
 app.get('/test-callback', (req, res) => {
   res.json({ message: 'Test callback endpoint works', path: req.path });
 });
