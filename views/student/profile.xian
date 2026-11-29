@@ -74,28 +74,7 @@
               <label class="block text-xs text-gray-500 mb-1 font-medium">Contact Number</label>
               <input type="text" name="contactNo" value="{{profileUser.contactNo}}"
                      class="input w-full" placeholder="e.g. 09xx-xxx-xxxx">
-            </div>
-            <div>
-              <label class="block text-xs text-gray-500 mb-1 font-medium">Student ID</label>
-              <input type="text" name="studentId" value="{{profileUser.studentId}}"
-                     class="input w-full" placeholder="e.g. 2021-XXXXX">
-            </div>
-            <div>
-              <label class="block text-xs text-gray-500 mb-1 font-medium">Birthdate</label>
-              <input type="date" name="birthdate" value="{{profileUser.birthdate}}"
-                     class="input w-full">
-            </div>
-            <div>
-              <label class="block text-xs text-gray-500 mb-1 font-medium">Emergency Contact</label>
-              <input type="text" name="emergencyContact" value="{{profileUser.emergencyContact}}"
-                     class="input w-full" placeholder="Emergency contact number">
-            </div>
-            <div class="col-span-2">
-              <label class="block text-xs text-gray-500 mb-1 font-medium">Home Address</label>
-              <textarea name="address" rows="2" class="input w-full resize-none"
-                        placeholder="Complete home address">{{profileUser.address}}</textarea>
-            </div>
-          </div>
+            </div></div>
         </div>
 
         <!-- Guardian Info Card -->
@@ -199,4 +178,5 @@ function previewAvatar(event) {
 }
 </script>
 </body></html>
+
 

@@ -158,10 +158,7 @@
 
           <thead>
 
-            <tr>
-
-              <th>Student ID</th>
-              <th>Name</th>
+            <tr><th>Name</th>
               <th>Course & Year</th>
               <th>Status</th>
               <th>Contact</th>
@@ -178,14 +175,7 @@
 
               {{#each students}}
 
-                <tr>
-
-                  <td class="text-gray-600 text-xs font-mono">
-                    {{this.studentId}}
-                  </td>
-
-
-                  <td>
+                <tr><td>
 
                     <div class="text-slate-800 text-sm font-medium">
                       {{this.lastName}}, {{this.firstName}}
@@ -271,3 +261,4 @@
 
 </body>
 </html>
+

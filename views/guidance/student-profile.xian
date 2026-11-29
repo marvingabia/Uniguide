@@ -6,7 +6,7 @@
     <div class="nav-top">
       <div>
         <h1 class="text-base font-bold text-slate-800">{{student.firstName}} {{student.lastName}} — Profile</h1>
-        <p class="text-slate-500 text-xs">Student ID: {{student.studentId}} | {{student.course}} {{student.yearLevel}}</p>
+        <p class="text-slate-500 text-xs">{{student.course}} {{student.yearLevel}}</p>
       </div>
       <div class="flex items-center gap-2">
         <a href="/guidance/profiling" class="text-green-700 text-sm hover:underline">← Back to List</a>
@@ -206,7 +206,6 @@
             <h3 class="text-lg font-bold text-slate-800">{{student.firstName}} {{student.lastName}}</h3>
             <p class="text-sm text-gray-600">{{student.email}}</p>
             <p class="text-xs text-gray-500 mt-1">{{student.course}} • Year {{student.yearLevel}}</p>
-            <p class="text-xs text-gray-500">Student ID: {{student.studentId}}</p>
           </div>
 
           <!-- Quick Stats -->
@@ -257,4 +256,5 @@
   </div>
 </div>
 </body></html>
+
 
