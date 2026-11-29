@@ -175,7 +175,8 @@ export class FirestoreAdapter {
       const newAppRef = db.collection('applications').doc();
       const appWithTimestamps = {
         ...appData,
-        createdAt: new Date().toISOString(),
+        // Respect custom createdAt if passed (for entering past records), else use now
+        createdAt: appData.createdAt || new Date().toISOString(),
         updatedAt: new Date().toISOString(),
         status: appData.status ?? 'pending'
       };
