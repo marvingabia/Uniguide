@@ -241,11 +241,6 @@
 
           </div>
 
-          <!-- Mobile scroll hint -->
-          <div class="mobile-scroll-hint">
-            ← Swipe left/right to view the table →
-          </div>
-
         </div>
 
       {{else}}
@@ -346,3 +341,4 @@
 
 </body>
 </html>
+
