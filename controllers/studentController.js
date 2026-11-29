@@ -130,7 +130,7 @@ export const submitApplication = async (req, res) => {
   try {
     const { surname, givenName, middleName, gender, contactNumber, course, major, yearLevel, section,
       enrollmentStatus, academicYear, semester, monthYearGraduated, purposes, otherPurpose,
-      qtyGoodMoral, qtyCTC } = req.body;
+      qtyGoodMoral, qtyCTC, requestDate } = req.body;
 
     const purposeArray = Array.isArray(purposes) ? purposes : (purposes ? [purposes] : []);
     const toStr = (v) => {
@@ -173,7 +173,9 @@ export const submitApplication = async (req, res) => {
       qtyCTC: ctcQty,
       totalAmount: totalAmount,
       status: 'pending',
-      paymentStatus: 'unpaid'
+      paymentStatus: 'unpaid',
+      // Use custom date if provided (for entering past records), otherwise use now
+      createdAt: requestDate ? new Date(requestDate).toISOString() : new Date().toISOString()
     };
 
     console.log('📋 Application data:', applicationData);

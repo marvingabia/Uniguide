@@ -963,6 +963,26 @@
 
 
         <!-- =====================================================
+             DATE OF REQUEST (optional — for entering past records)
+             ===================================================== -->
+        <div class="card" style="background:#fffbeb;border-color:#fbbf24;">
+          <h3 class="text-amber-700 font-semibold mb-3 text-xs uppercase tracking-wider">
+            📅 Date of Request
+          </h3>
+          <p class="text-amber-600 text-xs mb-3">
+            Default is today. Change this date only if you are entering a past record.
+          </p>
+          <input
+            type="date"
+            name="requestDate"
+            id="requestDate"
+            class="input"
+            style="max-width:220px;"
+          >
+          <p class="text-gray-400 text-xs mt-2">Leave blank to use today's date automatically.</p>
+        </div>
+
+        <!-- =====================================================
              SUBMIT
              ===================================================== -->
         <button type="submit"
