@@ -215,6 +215,16 @@ export const allApplications = async (req, res) => {
       }
 
       console.log(`📊 Guidance all-applications: ${applications.length} applications found`);
+
+      // Sort alphabetically by surname
+      applications.sort((a, b) => {
+        const surnameA = (a.surname || '').toUpperCase();
+        const surnameB = (b.surname || '').toUpperCase();
+        if (surnameA < surnameB) return -1;
+        if (surnameA > surnameB) return 1;
+        // If surname same, sort by given name
+        return (a.givenName || '').toUpperCase().localeCompare((b.givenName || '').toUpperCase());
+      });
     } catch (e) {
       console.error('Error fetching applications:', e.message);
     }
