@@ -134,6 +134,32 @@ export const notifyPayment = async (req, res) => {
   }
 };
 
+// All Users page
+export const allUsers = async (req, res) => {
+  try {
+    const users = await FirestoreAdapter.getAllUsers({ role: 'student' });
+    const { notifications, unreadNotifCount } = await getSidebarNotifs(req.session.user.id);
+    res.render('guidance/all-users', {
+      title: 'All Users — UniGuide',
+      user: req.session.user,
+      users,
+      totalUsers: users.length,
+      notifications,
+      unreadNotifCount
+    });
+  } catch (error) {
+    console.error('All users error:', error.message);
+    res.render('guidance/all-users', {
+      title: 'All Users — UniGuide',
+      user: req.session.user,
+      users: [],
+      totalUsers: 0,
+      notifications: [],
+      unreadNotifCount: 0
+    });
+  }
+};
+
 // View clearance form (guidance can view/download student's clearance)
 export const viewClearanceForm = async (req, res) => {
   try {

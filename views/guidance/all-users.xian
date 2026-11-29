@@ -1,0 +1,87 @@
+{{> head}}
+<div class="app-main">
+  {{> sidebar-guidance activePage="all-users"}}
+
+  <div class="w-full min-h-screen overflow-y-auto bg-slate-100">
+    <div class="nav-top">
+      <div>
+        <h1 class="text-base font-bold text-slate-800">👨‍🎓 All Users</h1>
+        <p class="text-slate-500 text-xs">Total registered students — MinSU Bongabong Campus</p>
+      </div>
+      <span class="text-teal-700 text-sm font-medium">👤 {{user.firstName}} {{user.lastName}}</span>
+    </div>
+
+    <div class="px-5 py-5">
+      {{> flash}}
+
+      <!-- Total Card -->
+      <div class="card mb-5 flex items-center gap-4" style="background:linear-gradient(135deg,#0c1f0e,#1b5e38);border-color:#166534;">
+        <div class="w-14 h-14 rounded-full bg-green-800 flex items-center justify-center text-3xl shrink-0">👨‍🎓</div>
+        <div>
+          <p class="text-green-300 text-xs font-semibold uppercase tracking-wider">Total Registered Students</p>
+          <p class="text-white text-4xl font-bold">{{totalUsers}}</p>
+        </div>
+      </div>
+
+      <!-- Search -->
+      <div class="card mb-4">
+        <input
+          type="text"
+          id="searchInput"
+          placeholder="Search by name or course..."
+          class="input w-full"
+          onkeyup="filterUsers()"
+        >
+      </div>
+
+      <!-- Users Table -->
+      {{#if users.length}}
+      <div class="card p-0 overflow-hidden">
+        <table id="usersTable">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Name</th>
+              <th>Course</th>
+              <th>Year Level</th>
+              <th>Email</th>
+              <th>Joined</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{#each users}}
+            <tr class="user-row">
+              <td class="text-gray-500 text-xs">{{add @index 1}}</td>
+              <td class="text-slate-800 font-semibold text-sm">{{this.lastName}}, {{this.firstName}}</td>
+              <td class="text-slate-600 text-sm">{{this.course}}</td>
+              <td class="text-slate-500 text-xs">{{this.yearLevel}}</td>
+              <td class="text-gray-400 text-xs">{{this.email}}</td>
+              <td class="text-gray-400 text-xs">{{formatDate this.createdAt}}</td>
+            </tr>
+            {{/each}}
+          </tbody>
+        </table>
+      </div>
+      {{else}}
+      <div class="card text-center py-16">
+        <div class="text-5xl mb-3">👥</div>
+        <p class="text-gray-500">No students registered yet.</p>
+      </div>
+      {{/if}}
+    </div>
+  </div>
+</div>
+
+<script>
+function filterUsers() {
+  var input = document.getElementById('searchInput').value.toLowerCase();
+  var rows = document.querySelectorAll('.user-row');
+  rows.forEach(function(row) {
+    var text = row.textContent.toLowerCase();
+    row.style.display = text.includes(input) ? '' : 'none';
+  });
+}
+</script>
+
+{{> pwa-install-banner}}
+</body></html>
