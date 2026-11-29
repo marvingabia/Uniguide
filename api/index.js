@@ -183,7 +183,7 @@ const STATUS_LABELS = {
   approved:            'Approved',
   released:            'Ready to Claim',
   rejected:            'Rejected',
-  claimed:             'Claimed',
+  claimed:             'Claimed ✅',
 };
 
 const STATUS_CLASSES = {
@@ -195,7 +195,7 @@ const STATUS_CLASSES = {
   approved:            'badge-success',
   released:            'badge-success',
   rejected:            'badge-danger',
-  claimed:             'badge-success',
+  claimed:             'badge-secondary',
 };
 
 hbs.registerHelper('statusLabel', (status) => STATUS_LABELS[status] || status || '—');

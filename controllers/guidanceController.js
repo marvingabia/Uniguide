@@ -416,6 +416,7 @@ export const markClaimed = async (req, res) => {
     if (!app) return res.redirect('/guidance/applications');
 
     await FirestoreAdapter.updateApplication(req.params.id, {
+      status: 'claimed',           // ← change status so it shows "Claimed" in the list
       claimStatus: 'claimed',
       claimedAt: new Date().toISOString()
     });

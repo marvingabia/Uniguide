@@ -205,6 +205,14 @@
       </div>
       {{/if}}
 
+      {{#if (eq app.status 'claimed')}}
+      <div class="card" style="background:#0a1f0a;border-color:#22c55e;">
+        <p class="text-green-400 font-bold">✅ Certificate Claimed</p>
+        <p class="text-slate-400 text-sm mt-1">Released on {{formatDate app.releasedAt}} by {{app.releasedBy}}</p>
+        <p class="text-green-500 text-sm mt-1">Claimed on {{formatDate app.claimedAt}}</p>
+      </div>
+      {{/if}}
+
       {{#if (eq app.status 'rejected')}}
       <div class="card" style="background:#1f0505;border-color:#7f1d1d">
         <p class="text-red-300 font-semibold">❌ Application Rejected</p>
