@@ -128,5 +128,6 @@ router.get('/guidance/profiling',                           requireRole('guidanc
 router.get('/guidance/profiling/student/:id',               requireRole('guidance'), guidance.viewStudentProfile);
 router.post('/guidance/profiling/student/:id',              requireRole('guidance'), guidance.updateStudentProfile);
 router.post('/guidance/profiling/student/:id/session',      requireRole('guidance'), guidance.addCounselingSession);
+router.post('/guidance/users/delete-bulk',                  requireRole('guidance'), guidance.deleteUsers);
 
 export default router;

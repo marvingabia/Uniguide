@@ -23,44 +23,66 @@
         </div>
       </div>
 
-      <!-- Search -->
-      <div class="card mb-4">
+      <!-- Search + Bulk Actions -->
+      <div class="card mb-4 flex flex-col sm:flex-row gap-3 items-start sm:items-center">
         <input
           type="text"
           id="searchInput"
           placeholder="Search by name or course..."
-          class="input w-full"
+          class="input flex-1"
           onkeyup="filterUsers()"
         >
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="selectedCount" class="text-xs text-gray-500 hidden">0 selected</span>
+          <button
+            type="button"
+            id="deleteSelectedBtn"
+            onclick="confirmDeleteSelected()"
+            class="hidden px-3 py-2 text-xs font-semibold bg-red-600 hover:bg-red-700 text-white rounded-lg transition"
+          >
+            🗑️ Delete Selected
+          </button>
+        </div>
       </div>
 
       <!-- Users Table -->
       {{#if users.length}}
       <div class="card p-0 overflow-hidden">
-        <table id="usersTable">
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Name</th>
-              <th>Course</th>
-              <th>Year Level</th>
-              <th>Email</th>
-              <th>Joined</th>
-            </tr>
-          </thead>
-          <tbody>
-            {{#each users}}
-            <tr class="user-row">
-              <td class="text-gray-500 text-xs">{{add @index 1}}</td>
-              <td class="text-slate-800 font-semibold text-sm">{{this.lastName}}, {{this.firstName}}</td>
-              <td class="text-slate-600 text-sm">{{this.course}}</td>
-              <td class="text-slate-500 text-xs">{{this.yearLevel}}</td>
-              <td class="text-gray-400 text-xs">{{this.email}}</td>
-              <td class="text-gray-400 text-xs">{{formatDate this.createdAt}}</td>
-            </tr>
-            {{/each}}
-          </tbody>
-        </table>
+        <form id="bulkDeleteForm" action="/guidance/users/delete-bulk" method="POST">
+          <table id="usersTable">
+            <thead>
+              <tr>
+                <th style="width:36px;">
+                  <input type="checkbox" id="selectAll" onchange="toggleSelectAll(this)" title="Select all"
+                    class="w-4 h-4 cursor-pointer accent-red-600">
+                </th>
+                <th>#</th>
+                <th>Name</th>
+                <th>Course</th>
+                <th>Year Level</th>
+                <th>Email</th>
+                <th>Joined</th>
+              </tr>
+            </thead>
+            <tbody>
+              {{#each users}}
+              <tr class="user-row">
+                <td>
+                  <input type="checkbox" name="userIds" value="{{this.id}}"
+                    class="user-checkbox w-4 h-4 cursor-pointer accent-red-600"
+                    onchange="updateSelection()">
+                </td>
+                <td class="text-gray-500 text-xs">{{add @index 1}}</td>
+                <td class="text-slate-800 font-semibold text-sm">{{this.lastName}}, {{this.firstName}}</td>
+                <td class="text-slate-600 text-sm">{{this.course}}</td>
+                <td class="text-slate-500 text-xs">{{this.yearLevel}}</td>
+                <td class="text-gray-400 text-xs">{{this.email}}</td>
+                <td class="text-gray-400 text-xs">{{formatDate this.createdAt}}</td>
+              </tr>
+              {{/each}}
+            </tbody>
+          </table>
+        </form>
       </div>
       {{else}}
       <div class="card text-center py-16">
@@ -72,6 +94,27 @@
   </div>
 </div>
 
+<!-- Confirm Delete Modal -->
+<div id="deleteModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center p-4">
+  <div class="bg-white rounded-xl shadow-xl max-w-sm w-full p-6">
+    <div class="text-center mb-4">
+      <div class="text-5xl mb-2">⚠️</div>
+      <h3 class="text-lg font-bold text-gray-800">Delete Users?</h3>
+      <p id="deleteModalMsg" class="text-sm text-gray-500 mt-1"></p>
+    </div>
+    <div class="flex gap-3 mt-5">
+      <button type="button" onclick="closeModal()"
+        class="flex-1 px-4 py-2 text-sm font-medium border border-gray-300 rounded-lg hover:bg-gray-50 transition">
+        Cancel
+      </button>
+      <button type="button" onclick="submitDelete()"
+        class="flex-1 px-4 py-2 text-sm font-semibold bg-red-600 hover:bg-red-700 text-white rounded-lg transition">
+        Yes, Delete
+      </button>
+    </div>
+  </div>
+</div>
+
 <script>
 function filterUsers() {
   var input = document.getElementById('searchInput').value.toLowerCase();
@@ -79,7 +122,59 @@ function filterUsers() {
   rows.forEach(function(row) {
     var text = row.textContent.toLowerCase();
     row.style.display = text.includes(input) ? '' : 'none';
+    if (row.style.display === 'none') {
+      var cb = row.querySelector('.user-checkbox');
+      if (cb) cb.checked = false;
+    }
   });
+  updateSelection();
+}
+
+function toggleSelectAll(master) {
+  var rows = document.querySelectorAll('.user-row');
+  rows.forEach(function(row) {
+    if (row.style.display !== 'none') {
+      var cb = row.querySelector('.user-checkbox');
+      if (cb) cb.checked = master.checked;
+    }
+  });
+  updateSelection();
+}
+
+function updateSelection() {
+  var checked = document.querySelectorAll('.user-checkbox:checked');
+  var count = checked.length;
+  var countEl = document.getElementById('selectedCount');
+  var btn = document.getElementById('deleteSelectedBtn');
+  if (count > 0) {
+    countEl.textContent = count + ' selected';
+    countEl.classList.remove('hidden');
+    btn.classList.remove('hidden');
+  } else {
+    countEl.classList.add('hidden');
+    btn.classList.add('hidden');
+  }
+  // Sync select-all state
+  var allVisible = Array.from(document.querySelectorAll('.user-row')).filter(r => r.style.display !== 'none');
+  var allChecked = allVisible.every(r => r.querySelector('.user-checkbox') && r.querySelector('.user-checkbox').checked);
+  document.getElementById('selectAll').checked = allVisible.length > 0 && allChecked;
+}
+
+function confirmDeleteSelected() {
+  var count = document.querySelectorAll('.user-checkbox:checked').length;
+  if (count === 0) return;
+  document.getElementById('deleteModalMsg').textContent =
+    'You are about to permanently delete ' + count + ' student account' + (count > 1 ? 's' : '') + '. This cannot be undone.';
+  document.getElementById('deleteModal').classList.remove('hidden');
+}
+
+function closeModal() {
+  document.getElementById('deleteModal').classList.add('hidden');
+}
+
+function submitDelete() {
+  document.getElementById('deleteModal').classList.add('hidden');
+  document.getElementById('bulkDeleteForm').submit();
 }
 </script>
 

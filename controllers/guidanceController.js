@@ -3,13 +3,12 @@ import { FirestoreAdapter } from '../models/firestore-adapter.js';
 import { createNotification, notifyAllRole } from '../utils/notifications.js';
 import { Op } from 'sequelize';
 
-// Shared helper — fetch notifications for the sidebar on every page
+// Shared helper — fetch notifications for the sidebar (with limit to save quota)
 const getSidebarNotifs = async (userId) => {
   try {
     const notifications = await FirestoreAdapter.getUserNotifications(userId);
-    // Get only first 10 for sidebar
-    const sidebarNotifications = notifications.slice(0, 10);
-    const unreadNotifCount = sidebarNotifications.filter(n => !n.isRead).length;
+    const sidebarNotifications = notifications.slice(0, 5); // reduced from 10 to save reads
+    const unreadNotifCount = notifications.filter(n => !n.isRead).length;
     return { notifications: sidebarNotifications, unreadNotifCount };
   } catch (error) {
     console.error('getSidebarNotifs error:', error.message);
@@ -31,27 +30,21 @@ export const dashboard = async (req, res) => {
     let readyCount = 0;
     let releasedCount = 0;
 
-    // Fetch from Firestore
+    // Fetch from Firestore — single query then filter in memory to save quota
     try {
-      // New flow: guidance processes ALL pending + payment statuses directly
-      const pending   = await FirestoreAdapter.getAllApplications({ status: 'pending' });
-      const waiting   = await FirestoreAdapter.getAllApplications({ status: 'waiting_for_cashier' });
-      const verified  = await FirestoreAdapter.getAllApplications({ status: 'payment_verified' });
-      const receipted = await FirestoreAdapter.getAllApplications({ status: 'receipt_issued' });
-      const submitted = await FirestoreAdapter.getAllApplications({ status: 'payment_submitted' });
-      toProcess = [...pending, ...waiting, ...submitted, ...verified, ...receipted];
-      approved = await FirestoreAdapter.getAllApplications({ status: 'approved' });
-      released = await FirestoreAdapter.getAllApplications({ status: 'released' });
-
-      // Get all applications for counts
       const allApps = await FirestoreAdapter.getAllApplications();
-      totalApps = allApps.length;
+
+      toProcess = allApps.filter(a => ['pending','waiting_for_cashier','payment_submitted','payment_verified','receipt_issued'].includes(a.status));
+      approved  = allApps.filter(a => a.status === 'approved');
+      released  = allApps.filter(a => a.status === 'released');
+
+      totalApps    = allApps.length;
       pendingCount = allApps.filter(a => a.status === 'pending').length;
       verifiedCount = allApps.filter(a => ['payment_verified','receipt_issued','payment_submitted'].includes(a.status)).length;
-      readyCount = pendingCount + verifiedCount;
+      readyCount   = pendingCount + verifiedCount;
       releasedCount = allApps.filter(a => a.status === 'released').length;
 
-      console.log(`📊 Guidance Dashboard: ${totalApps} total, ${readyCount} ready to process, ${releasedCount} released`);
+      console.log(`📊 Guidance Dashboard: ${totalApps} total, ${readyCount} ready, ${releasedCount} released`);
     } catch (e) {
       console.error('Error fetching applications from Firestore:', e.message);
     }
@@ -160,6 +153,36 @@ export const allUsers = async (req, res) => {
   }
 };
 
+// Bulk delete users
+export const deleteUsers = async (req, res) => {
+  try {
+    let userIds = req.body.userIds;
+    if (!userIds) {
+      req.flash('error', 'No users selected.');
+      return res.redirect('/guidance/all-users');
+    }
+    // May come as a single string or an array
+    if (!Array.isArray(userIds)) userIds = [userIds];
+
+    let deleted = 0;
+    for (const id of userIds) {
+      try {
+        await FirestoreAdapter.deleteUser(id);
+        deleted++;
+      } catch (e) {
+        console.error(`Failed to delete user ${id}:`, e.message);
+      }
+    }
+
+    req.flash('success', `${deleted} student account${deleted !== 1 ? 's' : ''} deleted successfully.`);
+    res.redirect('/guidance/all-users');
+  } catch (error) {
+    console.error('Bulk delete users error:', error.message);
+    req.flash('error', 'An error occurred while deleting users.');
+    res.redirect('/guidance/all-users');
+  }
+};
+
 // View clearance form (guidance can view/download student's clearance)
 export const viewClearanceForm = async (req, res) => {
   try {
@@ -260,11 +283,10 @@ export const viewApplication = async (req, res) => {
   try {
     const { notifications, unreadNotifCount } = await getSidebarNotifs(req.session.user.id);
     
-    // Fetch application from Firestore
-    const applications = await FirestoreAdapter.getAllApplications();
-    const appIndex = applications.findIndex(a => a.id === req.params.id);
-    const app = applications[appIndex];
-    
+    // Use getApplicationById instead of getAllApplications to save quota
+    const app = await FirestoreAdapter.getApplicationById(req.params.id);
+    const appIndex = 0; // not needed for display
+
     if (!app) {
       req.flash('error', 'Application not found');
       return res.redirect('/guidance/applications');
@@ -308,10 +330,7 @@ export const viewApplication = async (req, res) => {
 // Approve request
 export const approveApplication = async (req, res) => {
   try {
-    // Fetch and update application in Firestore
-    const applications = await FirestoreAdapter.getAllApplications();
-    const app = applications.find(a => a.id === req.params.id);
-    
+    const app = await FirestoreAdapter.getApplicationById(req.params.id);
     if (!app) {
       req.flash('error', 'Application not found');
       return res.redirect('/guidance/applications');

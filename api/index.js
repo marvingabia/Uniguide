@@ -755,6 +755,7 @@ app.post('/guidance/announcements/:id/edit', requireRole('guidance'), guidance.u
 app.post('/guidance/announcements/:id/delete', requireRole('guidance'), guidance.deleteAnnouncement);
 app.get('/guidance/users', requireRole('guidance'), guidance.manageUsers);
 app.get('/guidance/all-users', requireRole('guidance'), guidance.allUsers);
+app.post('/guidance/users/delete-bulk', requireRole('guidance'), guidance.deleteUsers);
 app.post('/guidance/users', requireRole('guidance'), guidance.createStaffAccount);
 app.get('/guidance/appointments', requireRole('guidance'), guidance.manageAppointments);
 app.post('/guidance/appointments/:id/update', requireRole('guidance'), guidance.updateAppointment);
