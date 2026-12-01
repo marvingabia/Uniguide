@@ -175,7 +175,10 @@ export const submitApplication = async (req, res) => {
       status: 'pending',
       paymentStatus: 'unpaid',
       // Use custom date if provided (for entering past records), otherwise use now
-      createdAt: requestDate ? new Date(requestDate).toISOString() : new Date().toISOString()
+      // Treat requestDate as Philippine time (Asia/Manila, UTC+8) to avoid off-by-one day
+      createdAt: requestDate
+        ? new Date(requestDate + 'T00:00:00+08:00').toISOString()
+        : new Date().toISOString()
     };
 
     console.log('📋 Application data:', applicationData);

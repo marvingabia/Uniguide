@@ -213,25 +213,9 @@ hbs.registerHelper(
   'formatDate',
   (d) => {
     if (!d) return '—';
-
     const date = new Date(d);
-
-    if (
-      Number.isNaN(
-        date.getTime()
-      )
-    ) {
-      return '—';
-    }
-
-    return date.toLocaleDateString(
-      'en-PH',
-      {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric'
-      }
-    );
+    if (Number.isNaN(date.getTime())) return '—';
+    return date.toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'Asia/Manila' });
   }
 );
 
@@ -239,25 +223,9 @@ hbs.registerHelper(
   'formatTime',
   (d) => {
     if (!d) return '—';
-
     const date = new Date(d);
-
-    if (
-      Number.isNaN(
-        date.getTime()
-      )
-    ) {
-      return '—';
-    }
-
-    return date.toLocaleTimeString(
-      'en-PH',
-      {
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: true
-      }
-    );
+    if (Number.isNaN(date.getTime())) return '—';
+    return date.toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Manila' });
   }
 );
 
@@ -265,27 +233,9 @@ hbs.registerHelper(
   'formatDateTime',
   (d) => {
     if (!d) return '—';
-
     const date = new Date(d);
-
-    if (
-      Number.isNaN(
-        date.getTime()
-      )
-    ) {
-      return '—';
-    }
-
-    return date.toLocaleString(
-      'en-PH',
-      {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-      }
-    );
+    if (Number.isNaN(date.getTime())) return '—';
+    return date.toLocaleString('en-PH', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Manila' });
   }
 );
 

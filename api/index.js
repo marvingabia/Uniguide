@@ -135,21 +135,21 @@ hbs.registerHelper('ne', (a, b) => a !== b);
 hbs.registerHelper('formatDate', (val) => {
   if (!val) return '—';
   try {
-    return new Date(val).toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' });
+    return new Date(val).toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'Asia/Manila' });
   } catch { return val; }
 });
 
 hbs.registerHelper('formatDateTime', (val) => {
   if (!val) return '—';
   try {
-    return new Date(val).toLocaleString('en-PH', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    return new Date(val).toLocaleString('en-PH', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Manila' });
   } catch { return val; }
 });
 
 hbs.registerHelper('formatTime', (val) => {
   if (!val) return '—';
   try {
-    return new Date(val).toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit' });
+    return new Date(val).toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Manila' });
   } catch { return val; }
 });
 
