@@ -345,18 +345,14 @@ hbs.registerHelper(
   (s) => {
     const map = {
       pending: 'Pending Payment',
-      payment_submitted:
-        'Payment Submitted',
-      payment_verified:
-        'Payment Verified',
-      receipt_issued:
-        'Receipt Issued',
-      approved: 'Approved',
-      released:
-        'Ready for Release',
-      rejected: 'Rejected'
+      payment_submitted: 'Payment Submitted',
+      payment_verified:  'Payment Verified',
+      receipt_issued:    'Receipt Issued',
+      approved:          'Approved',
+      released:          'Ready to Claim',
+      claimed:           'Claimed',
+      rejected:          'Rejected'
     };
-
     return map[s] || s;
   }
 );
@@ -365,19 +361,14 @@ hbs.registerHelper(
   'statusClass',
   (s) => {
     const map = {
-      pending: 'badge-pending',
-      payment_submitted:
-        'badge-submitted',
-      payment_verified:
-        'badge-verified',
-      receipt_issued:
-        'badge-receipted',
-      approved:
-        'badge-approved',
-      released:
-        'badge-released',
-      rejected:
-        'badge-rejected'
+      pending:           'badge-pending',
+      payment_submitted: 'badge-submitted',
+      payment_verified:  'badge-verified',
+      receipt_issued:    'badge-receipted',
+      approved:          'badge-approved',
+      released:          'badge-released',
+      claimed:           'badge-secondary',
+      rejected:          'badge-rejected'
     };
 
     return map[s] || '';

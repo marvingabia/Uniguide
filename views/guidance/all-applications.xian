@@ -71,7 +71,14 @@
             value="released"
             {{#if (eq filterStatus 'released')}}selected{{/if}}
           >
-            Released
+            Ready to Claim
+          </option>
+
+          <option
+            value="claimed"
+            {{#if (eq filterStatus 'claimed')}}selected{{/if}}
+          >
+            Claimed
           </option>
 
           <option

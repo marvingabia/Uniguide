@@ -183,7 +183,7 @@ const STATUS_LABELS = {
   approved:            'Approved',
   released:            'Ready to Claim',
   rejected:            'Rejected',
-  claimed:             'Claimed ✅',
+  claimed:             'Claimed',
 };
 
 const STATUS_CLASSES = {
