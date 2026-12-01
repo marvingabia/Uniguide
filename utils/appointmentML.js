@@ -151,3 +151,60 @@ function buildReason(purpose, prefs, slot) {
   }
   return `${timeLabel} slot recommended based on ${purpose} appointment type`;
 }
+
+/**
+ * =====================================================
+ * SMART WAITLIST & GAP FILLING
+ * =====================================================
+ *
+ * When a booked appointment is cancelled, this function:
+ * 1. Finds all pending (waitlisted) appointments
+ * 2. Scores each one against the freed-up slot
+ * 3. Returns the best-matched pending appointment to auto-assign
+ *
+ * @param {object} freedSlot         - The cancelled appointment's slot info { date, timeSlot, assignedSlotId }
+ * @param {Array}  pendingAppointments - All appointments with status 'pending'
+ * @returns {object|null} Best-matched pending appointment or null
+ */
+export function findBestWaitlistMatch(freedSlot, pendingAppointments) {
+  if (!pendingAppointments || pendingAppointments.length === 0) return null;
+  if (!freedSlot || !freedSlot.date || !freedSlot.timeSlot) return null;
+
+  const freeHour = getHourFromSlot(freedSlot.timeSlot);
+
+  // Score each pending appointment against the freed slot
+  const scored = pendingAppointments.map(appt => {
+    const prefs = PURPOSE_PREFERENCES[appt.purpose] ||
+      Object.entries(PURPOSE_PREFERENCES).find(([key]) =>
+        appt.purpose?.toLowerCase().includes(key.toLowerCase())
+      )?.[1] ||
+      PURPOSE_PREFERENCES['default'];
+
+    let score = 100;
+
+    // Time fit
+    if (prefs.preferMorning && freeHour >= 8 && freeHour < 12) score += 30;
+    if (prefs.preferAfternoon && freeHour >= 13 && freeHour < 17) score += 30;
+    if (prefs.preferMorning && freeHour >= 13) score -= 10;
+    if (prefs.preferAfternoon && freeHour < 12) score -= 10;
+    if (prefs.needsPrivacy && freeHour >= 15) score += 20;
+
+    // Waiting time bonus — older requests get priority
+    const waitMs = Date.now() - new Date(appt.createdAt).getTime();
+    const waitDays = waitMs / (1000 * 60 * 60 * 24);
+    score += Math.min(waitDays * 5, 40); // max +40 for long wait
+
+    return { appt, score, prefs };
+  });
+
+  scored.sort((a, b) => b.score - a.score);
+
+  const best = scored[0];
+  console.log(`🔄 Waitlist fill: Best match for freed slot ${freedSlot.date} ${freedSlot.timeSlot} → "${best.appt.purpose}" (score: ${best.score})`);
+
+  return {
+    appointment: best.appt,
+    confidence:  best.score >= 120 ? 'high' : best.score >= 100 ? 'medium' : 'low',
+    reason:      buildReason(best.appt.purpose, best.prefs, { time: freedSlot.timeSlot, date: freedSlot.date })
+  };
+}

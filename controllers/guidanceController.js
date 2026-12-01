@@ -1,6 +1,7 @@
 import { Application, User, Announcement, Appointment, Notification, StudentProfile, CounselingSession, TimeSlot } from '../models/index.js';
 import { FirestoreAdapter } from '../models/firestore-adapter.js';
 import { createNotification, notifyAllRole } from '../utils/notifications.js';
+import { findBestWaitlistMatch } from '../utils/appointmentML.js';
 import { Op } from 'sequelize';
 
 // Shared helper — fetch notifications for the sidebar (with limit to save quota)
@@ -826,6 +827,57 @@ export const updateAppointment = async (req, res) => {
         isRead: false
       });
     }
+
+    // ── 🔄 Smart Waitlist & Gap Filling ─────────────────────────
+    // When an appointment is cancelled, auto-fill the freed slot
+    // with the best-matched pending (waitlisted) student.
+    if (status === 'cancelled' && appt.date && appt.timeSlot) {
+      try {
+        const freedSlot = {
+          date:          appt.date,
+          timeSlot:      appt.timeSlot,
+          assignedSlotId: appt.assignedSlotId || null
+        };
+
+        // Get all pending appointments (the waitlist)
+        const allAppointments = await FirestoreAdapter.getCollectionData('appointmentRequests');
+        const pending = allAppointments.filter(a => a.status === 'pending');
+
+        if (pending.length > 0) {
+          const match = findBestWaitlistMatch(freedSlot, pending);
+
+          if (match) {
+            const { appointment: waitlisted, reason, confidence } = match;
+
+            // Auto-assign the freed slot to the best-matched student
+            await FirestoreAdapter.updateAppointmentRequest(waitlisted.id, {
+              status:         'approved',
+              date:           freedSlot.date,
+              timeSlot:       freedSlot.timeSlot,
+              assignedSlotId: freedSlot.assignedSlotId,
+              mlAssigned:     true,
+              mlReason:       `🔄 Auto-filled from cancelled slot. ${reason}`,
+              mlConfidence:   confidence
+            });
+
+            // Notify the waitlisted student
+            await FirestoreAdapter.createNotification({
+              userId: waitlisted.userId,
+              type:   'success',
+              title:  '🎉 Appointment Slot Available!',
+              message: `A slot opened up and you've been automatically assigned!\n📅 Date: ${freedSlot.date}\n⏰ Time: ${freedSlot.timeSlot}\n📌 Purpose: ${waitlisted.purpose}\n\n${reason}`,
+              appointmentId: waitlisted.id,
+              isRead: false
+            });
+
+            console.log(`✅ Waitlist filled: "${waitlisted.purpose}" assigned to ${waitlisted.firstName} ${waitlisted.lastName} → ${freedSlot.date} ${freedSlot.timeSlot}`);
+          }
+        }
+      } catch (waitlistErr) {
+        console.error('⚠️ Waitlist fill failed (non-critical):', waitlistErr.message);
+      }
+    }
+    // ────────────────────────────────────────────────────────────
 
     req.flash('success', `Appointment ${status}.`);
     res.redirect('/guidance/appointments');
