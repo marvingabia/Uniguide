@@ -432,8 +432,8 @@ export const releaseCertificate = async (req, res) => {
     });
 
     console.log('✅ Certificate released and student notified');
-    req.flash('success', 'Certificate marked as released. Student has been notified.');
-    res.redirect('/guidance/dashboard');
+    req.flash('success', 'Certificate marked as ready for claim. Student has been notified.');
+    res.redirect(`/guidance/application/${req.params.id}`);
   } catch (error) {
     console.error('❌ Release certificate error:', error.message);
     req.flash('error', `Error: ${error.message}`);
