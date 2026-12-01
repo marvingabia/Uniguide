@@ -1079,7 +1079,6 @@ export const studentProfiling = async (req, res) => {
         status: app.status || 'pending',
         profile: null
       };
-      
       // Apply status filter
       if (status && student.status !== status) {
         console.log(`  ⏭️ Skipped ${student.firstName} ${student.lastName} - status ${student.status} != ${status}`);
@@ -1108,6 +1107,32 @@ export const studentProfiling = async (req, res) => {
       if (a.lastName !== b.lastName) return a.lastName.localeCompare(b.lastName);
       return a.firstName.localeCompare(b.firstName);
     });
+
+    // ── Enrich with latest user profile data ──────────────────
+    // Student may have updated their profile — override app fields with user doc values
+    try {
+      const userIds = students.map(s => s.id).filter(Boolean);
+      const userDocs = await Promise.all(
+        userIds.map(id => FirestoreAdapter.findUserById(id).catch(() => null))
+      );
+      userDocs.forEach((userDoc, i) => {
+        if (!userDoc) return;
+        const s = students[i];
+        // Use user doc values if present, fallback to application values
+        s.firstName  = userDoc.firstName  || s.firstName;
+        s.lastName   = userDoc.lastName   || s.lastName;
+        s.email      = userDoc.email      || s.email;
+        s.course     = userDoc.course     || s.course;
+        s.yearLevel  = userDoc.yearLevel  || s.yearLevel;
+        s.section    = userDoc.section    || s.section;
+        s.contactNo  = userDoc.contactNo  || userDoc.contactNumber || s.contactNo;
+        s.studentId  = userDoc.studentId  || s.studentId;
+        s.avatar     = userDoc.avatar     || userDoc.profileImage  || null;
+      });
+    } catch (enrichErr) {
+      console.error('⚠️ Profile enrich failed (non-critical):', enrichErr.message);
+    }
+    // ──────────────────────────────────────────────────────────
     
     console.log(`📊 Student Profiling: Showing ${students.length} students after filters`);
     
