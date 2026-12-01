@@ -613,11 +613,11 @@
       }
 
       .card {
-        overflow-x: auto;
+        overflow-x: hidden;
       }
 
-      table {
-        min-width: 700px;
+      .card.overflow-x-auto {
+        overflow-x: auto;
       }
     }
   </style>

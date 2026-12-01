@@ -2,7 +2,7 @@
 <div class="app-main">
   {{> sidebar-guidance activePage="all-users"}}
 
-  <div class="w-full min-h-screen overflow-y-auto bg-slate-100">
+  <div class="w-full min-h-screen overflow-y-auto overflow-x-hidden bg-slate-100">
     <div class="nav-top">
       <div>
         <h1 class="text-base font-bold text-slate-800">👨‍🎓 All Users</h1>
