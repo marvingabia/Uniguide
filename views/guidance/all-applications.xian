@@ -54,20 +54,6 @@
           </option>
 
           <option
-            value="payment_submitted"
-            {{#if (eq filterStatus 'payment_submitted')}}selected{{/if}}
-          >
-            Payment Submitted
-          </option>
-
-          <option
-            value="payment_verified"
-            {{#if (eq filterStatus 'payment_verified')}}selected{{/if}}
-          >
-            Payment Verified
-          </option>
-
-          <option
             value="receipt_issued"
             {{#if (eq filterStatus 'receipt_issued')}}selected{{/if}}
           >
