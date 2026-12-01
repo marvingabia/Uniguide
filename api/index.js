@@ -135,6 +135,12 @@ hbs.registerHelper('ne', (a, b) => a !== b);
 hbs.registerHelper('formatDate', (val) => {
   if (!val) return '—';
   try {
+    // If plain date string (YYYY-MM-DD), display as-is to avoid timezone shift
+    if (typeof val === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(val)) {
+      const [y, m, d] = val.split('-');
+      const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      return `${months[parseInt(m,10)-1]} ${parseInt(d,10)}, ${y}`;
+    }
     return new Date(val).toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'Asia/Manila' });
   } catch { return val; }
 });

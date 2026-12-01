@@ -175,9 +175,9 @@ export const submitApplication = async (req, res) => {
       status: 'pending',
       paymentStatus: 'unpaid',
       // Use custom date if provided (for entering past records), otherwise use now
-      // Treat requestDate as Philippine time (Asia/Manila, UTC+8) to avoid off-by-one day
+      // Save custom date as plain YYYY-MM-DD so it displays exactly as entered
       createdAt: requestDate
-        ? new Date(requestDate + 'T00:00:00+08:00').toISOString()
+        ? requestDate  // keep as "YYYY-MM-DD" — no timezone conversion needed
         : new Date().toISOString()
     };
 

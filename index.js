@@ -213,6 +213,12 @@ hbs.registerHelper(
   'formatDate',
   (d) => {
     if (!d) return '—';
+    // If plain date string (YYYY-MM-DD), display as-is to avoid timezone shift
+    if (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)) {
+      const [y, m, day] = d.split('-');
+      const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      return `${months[parseInt(m,10)-1]} ${parseInt(day,10)}, ${y}`;
+    }
     const date = new Date(d);
     if (Number.isNaN(date.getTime())) return '—';
     return date.toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'Asia/Manila' });
