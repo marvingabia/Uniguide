@@ -47,42 +47,48 @@
 
       <!-- Users Table -->
       {{#if users.length}}
-      <div class="card p-0 overflow-hidden">
-        <form id="bulkDeleteForm" action="/guidance/users/delete-bulk" method="POST">
-          <table id="usersTable">
-            <thead>
-              <tr>
-                <th style="width:36px;">
-                  <input type="checkbox" id="selectAll" onchange="toggleSelectAll(this)" title="Select all"
-                    class="w-4 h-4 cursor-pointer accent-red-600">
-                </th>
-                <th>#</th>
-                <th>Name</th>
-                <th>Course</th>
-                <th>Year Level</th>
-                <th>Email</th>
-                <th>Joined</th>
-              </tr>
-            </thead>
-            <tbody>
-              {{#each users}}
-              <tr class="user-row">
-                <td>
-                  <input type="checkbox" name="userIds" value="{{this.id}}"
-                    class="user-checkbox w-4 h-4 cursor-pointer accent-red-600"
-                    onchange="updateSelection()">
-                </td>
-                <td class="text-gray-500 text-xs">{{add @index 1}}</td>
-                <td class="text-slate-800 font-semibold text-sm">{{this.lastName}}, {{this.firstName}}</td>
-                <td class="text-slate-600 text-sm">{{this.course}}</td>
-                <td class="text-slate-500 text-xs">{{this.yearLevel}}</td>
-                <td class="text-gray-400 text-xs">{{this.email}}</td>
-                <td class="text-gray-400 text-xs">{{formatDate this.createdAt}}</td>
-              </tr>
-              {{/each}}
-            </tbody>
-          </table>
-        </form>
+      <div style="position:relative;">
+        <!-- Scroll hint for mobile -->
+        <div id="scrollHint" class="text-center text-xs text-gray-400 mb-1" style="display:none;">
+          ← Swipe left/right to see more →
+        </div>
+        <div id="tableWrapper" class="card p-0 overflow-x-auto" style="-webkit-overflow-scrolling:touch;">
+          <form id="bulkDeleteForm" action="/guidance/users/delete-bulk" method="POST">
+            <table id="usersTable" style="min-width:600px;">
+              <thead>
+                <tr>
+                  <th style="width:36px;">
+                    <input type="checkbox" id="selectAll" onchange="toggleSelectAll(this)" title="Select all"
+                      class="w-4 h-4 cursor-pointer accent-red-600">
+                  </th>
+                  <th>#</th>
+                  <th>Name</th>
+                  <th>Course</th>
+                  <th>Year Level</th>
+                  <th>Email</th>
+                  <th>Joined</th>
+                </tr>
+              </thead>
+              <tbody>
+                {{#each users}}
+                <tr class="user-row">
+                  <td>
+                    <input type="checkbox" name="userIds" value="{{this.id}}"
+                      class="user-checkbox w-4 h-4 cursor-pointer accent-red-600"
+                      onchange="updateSelection()">
+                  </td>
+                  <td class="text-gray-500 text-xs">{{add @index 1}}</td>
+                  <td class="text-slate-800 font-semibold text-sm" style="white-space:nowrap;">{{this.lastName}}, {{this.firstName}}</td>
+                  <td class="text-slate-600 text-sm" style="white-space:nowrap;">{{this.course}}</td>
+                  <td class="text-slate-500 text-xs" style="white-space:nowrap;">{{this.yearLevel}}</td>
+                  <td class="text-gray-400 text-xs" style="white-space:nowrap;">{{this.email}}</td>
+                  <td class="text-gray-400 text-xs" style="white-space:nowrap;">{{formatDate this.createdAt}}</td>
+                </tr>
+                {{/each}}
+              </tbody>
+            </table>
+          </form>
+        </div>
       </div>
       {{else}}
       <div class="card text-center py-16">
@@ -176,6 +182,20 @@ function submitDelete() {
   document.getElementById('deleteModal').classList.add('hidden');
   document.getElementById('bulkDeleteForm').submit();
 }
+
+// Show scroll hint on mobile if table overflows
+(function() {
+  var wrapper = document.getElementById('tableWrapper');
+  var hint = document.getElementById('scrollHint');
+  if (!wrapper || !hint) return;
+  if (wrapper.scrollWidth > wrapper.clientWidth) {
+    hint.style.display = 'block';
+    // Hide hint after first scroll
+    wrapper.addEventListener('scroll', function() {
+      hint.style.display = 'none';
+    }, { once: true });
+  }
+})();
 </script>
 
 {{> pwa-install-banner}}
