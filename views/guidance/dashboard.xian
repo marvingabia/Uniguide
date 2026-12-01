@@ -32,10 +32,10 @@
       <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-5">
 
         <div class="card flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-blue-100 flex items-center justify-center shrink-0">💰</div>
+          <div class="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center shrink-0">✅</div>
           <div>
-            <p class="text-xl font-bold text-blue-600">{{verifiedCount}}</p>
-            <p class="text-gray-500 text-xs">Payment Verified</p>
+            <p class="text-xl font-bold text-emerald-600">{{claimedCount}}</p>
+            <p class="text-gray-500 text-xs">Claimed</p>
           </div>
         </div>
 

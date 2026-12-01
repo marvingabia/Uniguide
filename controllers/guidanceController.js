@@ -28,6 +28,7 @@ export const dashboard = async (req, res) => {
     let totalApps = 0;
     let pendingCount = 0;
     let verifiedCount = 0;
+    let claimedCount = 0;
     let readyCount = 0;
     let releasedCount = 0;
 
@@ -42,6 +43,7 @@ export const dashboard = async (req, res) => {
       totalApps    = allApps.length;
       pendingCount = allApps.filter(a => a.status === 'pending').length;
       verifiedCount = allApps.filter(a => ['payment_verified','receipt_issued','payment_submitted'].includes(a.status)).length;
+      claimedCount  = allApps.filter(a => a.status === 'claimed').length;
       readyCount   = pendingCount + verifiedCount;
       releasedCount = allApps.filter(a => a.status === 'released').length;
 
@@ -75,7 +77,7 @@ export const dashboard = async (req, res) => {
       user: req.session.user,
       toProcess, approved, released, announcements, appointments,
       notifications, unreadNotifCount,
-      totalApps, pendingCount, verifiedCount, readyCount, releasedCount,
+      totalApps, pendingCount, verifiedCount, claimedCount, readyCount, releasedCount,
       testMode: false
     });
   } catch (error) {
@@ -86,7 +88,7 @@ export const dashboard = async (req, res) => {
       user: req.session.user,
       toProcess: [], approved: [], released: [], announcements: [], appointments: [],
       notifications, unreadNotifCount,
-      totalApps: 0, pendingCount: 0, verifiedCount: 0, readyCount: 0, releasedCount: 0,
+      totalApps: 0, pendingCount: 0, verifiedCount: 0, claimedCount: 0, readyCount: 0, releasedCount: 0,
       testMode: false
     });
   }
