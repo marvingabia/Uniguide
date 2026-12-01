@@ -143,10 +143,10 @@
       <!-- Proceed to Cashier — only for pending (not yet notified) -->
       {{#if (eq app.status 'pending')}}
       <div class="mb-3">
-        <form action="/guidance/application/{{app.id}}/notify-payment" method="POST">
-          <button type="submit" class="w-full py-2 text-sm font-semibold rounded-lg"
+        <form id="notifyForm" action="/guidance/application/{{app.id}}/notify-payment" method="POST">
+          <button type="button" class="w-full py-2 text-sm font-semibold rounded-lg"
             style="background:#2563eb;color:#fff;border:none;cursor:pointer;"
-            onclick="return confirm('Notify student to proceed to cashier for payment?')">
+            onclick="openModal('notifyModal')">
             💳 Proceed to Cashier for Payment
           </button>
         </form>
@@ -164,13 +164,13 @@
 
       <!-- Approve / Reject — available for all pre-approved statuses -->
       <div class="flex gap-3">
-        <form action="/guidance/application/{{app.id}}/approve" method="POST" class="flex-1">
-          <button class="btn-green w-full py-3" onclick="return confirm('Approve this request?')">✓ Approve Request</button>
+        <form id="approveForm" action="/guidance/application/{{app.id}}/approve" method="POST" class="flex-1">
+          <button type="button" class="btn-green w-full py-3" onclick="openModal('approveModal')">✓ Approve Request</button>
         </form>
         <div class="flex-1">
-          <form action="/guidance/application/{{app.id}}/reject" method="POST" class="space-y-2">
-            <input type="text" name="remarks" class="input text-sm" placeholder="Reason for rejection" required>
-            <button class="btn-red w-full py-2" onclick="return confirm('Reject this application?')">✕ Reject</button>
+          <form id="rejectForm" action="/guidance/application/{{app.id}}/reject" method="POST" class="space-y-2">
+            <input type="text" name="remarks" id="rejectRemarks" class="input text-sm" placeholder="Reason for rejection">
+            <button type="button" class="btn-red w-full py-2" onclick="openRejectModal()">✕ Reject</button>
           </form>
         </div>
       </div>
@@ -181,8 +181,8 @@
         <p class="text-green-700 font-semibold text-sm">✅ Request Approved — Certificate is being prepared</p>
         <p class="text-green-600 text-xs mt-1">Click below when the certificate is ready for the student to claim.</p>
       </div>
-      <form action="/guidance/application/{{app.id}}/release" method="POST">
-        <button class="btn-green w-full py-3 text-base" onclick="return confirm('Mark as Ready for Claim? Student will be notified.')">
+      <form id="releaseForm" action="/guidance/application/{{app.id}}/release" method="POST">
+        <button type="button" class="btn-green w-full py-3 text-base" onclick="openModal('releaseModal')">
           🎓 Ready for Claim
         </button>
       </form>
@@ -197,8 +197,8 @@
             <p class="text-gray-400 text-sm mt-1">Status: <span class="font-semibold text-white">{{#if (eq app.claimStatus 'claimed')}}✅ Claimed{{else}}⏳ Unclaimed{{/if}}</span></p>
           </div>
           {{#if (eq app.claimStatus 'unclaimed')}}
-          <form action="/guidance/application/{{app.id}}/claim" method="POST">
-            <button class="btn-green btn-sm" onclick="return confirm('Mark certificate as released/claimed?')">✓ Mark as Released</button>
+          <form id="claimForm" action="/guidance/application/{{app.id}}/claim" method="POST">
+            <button type="button" class="btn-green btn-sm" onclick="openModal('claimModal')">✓ Mark as Released</button>
           </form>
           {{/if}}
         </div>
@@ -222,5 +222,128 @@
     </div>
   </div>
 </div>
+<!-- ── Custom Confirm Modals ───────────────────────────── -->
+
+<!-- Approve Modal -->
+<div id="approveModal" class="modal-backdrop hidden">
+  <div class="modal-box">
+    <div class="text-3xl mb-2">✅</div>
+    <h3 class="modal-title">Approve this request?</h3>
+    <p class="modal-msg">The student will be notified that their request has been approved.</p>
+    <div class="modal-actions">
+      <button onclick="closeModal('approveModal')" class="modal-btn-cancel">Cancel</button>
+      <button onclick="submitForm('approveForm','approveModal','✅ Request approved successfully!')" class="modal-btn-confirm bg-green-600 hover:bg-green-700">Approve</button>
+    </div>
+  </div>
+</div>
+
+<!-- Notify Cashier Modal -->
+<div id="notifyModal" class="modal-backdrop hidden">
+  <div class="modal-box">
+    <div class="text-3xl mb-2">💳</div>
+    <h3 class="modal-title">Notify student for payment?</h3>
+    <p class="modal-msg">Student will receive a notification to proceed to the cashier.</p>
+    <div class="modal-actions">
+      <button onclick="closeModal('notifyModal')" class="modal-btn-cancel">Cancel</button>
+      <button onclick="submitForm('notifyForm','notifyModal','💳 Student notified for payment!')" class="modal-btn-confirm bg-blue-600 hover:bg-blue-700">Notify</button>
+    </div>
+  </div>
+</div>
+
+<!-- Release / Ready for Claim Modal -->
+<div id="releaseModal" class="modal-backdrop hidden">
+  <div class="modal-box">
+    <div class="text-3xl mb-2">🎓</div>
+    <h3 class="modal-title">Mark as Ready for Claim?</h3>
+    <p class="modal-msg">The student will be notified that their certificate is ready for pick-up.</p>
+    <div class="modal-actions">
+      <button onclick="closeModal('releaseModal')" class="modal-btn-cancel">Cancel</button>
+      <button onclick="submitForm('releaseForm','releaseModal','🎓 Certificate marked as ready for claim!')" class="modal-btn-confirm bg-green-600 hover:bg-green-700">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- Mark as Claimed Modal -->
+<div id="claimModal" class="modal-backdrop hidden">
+  <div class="modal-box">
+    <div class="text-3xl mb-2">✅</div>
+    <h3 class="modal-title">Mark certificate as claimed?</h3>
+    <p class="modal-msg">This confirms the student has received their certificate.</p>
+    <div class="modal-actions">
+      <button onclick="closeModal('claimModal')" class="modal-btn-cancel">Cancel</button>
+      <button onclick="submitForm('claimForm','claimModal','✅ Certificate marked as claimed!')" class="modal-btn-confirm bg-green-600 hover:bg-green-700">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- Reject Modal -->
+<div id="rejectModal" class="modal-backdrop hidden">
+  <div class="modal-box">
+    <div class="text-3xl mb-2">❌</div>
+    <h3 class="modal-title">Reject this application?</h3>
+    <p class="modal-msg" id="rejectModalMsg">Please make sure you have entered a reason before proceeding.</p>
+    <div class="modal-actions">
+      <button onclick="closeModal('rejectModal')" class="modal-btn-cancel">Cancel</button>
+      <button onclick="submitForm('rejectForm','rejectModal','❌ Application rejected.')" class="modal-btn-confirm bg-red-600 hover:bg-red-700">Reject</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="successToast"
+  style="display:none;position:fixed;top:20px;left:50%;transform:translateX(-50%);
+         background:#166534;color:#fff;padding:12px 24px;border-radius:12px;
+         font-size:14px;font-weight:600;z-index:99999;box-shadow:0 4px 20px rgba(0,0,0,.3);
+         white-space:nowrap;">
+</div>
+
+<style>
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9000;display:flex;align-items:center;justify-content:center;padding:16px;}
+.modal-backdrop.hidden{display:none;}
+.modal-box{background:#fff;border-radius:16px;padding:28px 24px;max-width:340px;width:100%;text-align:center;box-shadow:0 8px 32px rgba(0,0,0,.25);}
+.modal-title{font-size:17px;font-weight:700;color:#1e293b;margin-bottom:8px;}
+.modal-msg{font-size:13px;color:#64748b;margin-bottom:20px;line-height:1.5;}
+.modal-actions{display:flex;gap:10px;}
+.modal-btn-cancel{flex:1;padding:10px;border:1.5px solid #d1d5db;border-radius:10px;font-size:13px;font-weight:600;background:#fff;cursor:pointer;color:#374151;}
+.modal-btn-confirm{flex:1;padding:10px;border:none;border-radius:10px;font-size:13px;font-weight:600;color:#fff;cursor:pointer;transition:background .15s;}
+</style>
+
+<script>
+function openModal(id) {
+  document.getElementById(id).classList.remove('hidden');
+}
+function closeModal(id) {
+  document.getElementById(id).classList.add('hidden');
+}
+function openRejectModal() {
+  var remarks = document.getElementById('rejectRemarks').value.trim();
+  if (!remarks) {
+    document.getElementById('rejectRemarks').focus();
+    document.getElementById('rejectRemarks').style.borderColor = '#ef4444';
+    return;
+  }
+  document.getElementById('rejectRemarks').style.borderColor = '';
+  openModal('rejectModal');
+}
+function submitForm(formId, modalId, toastMsg) {
+  closeModal(modalId);
+  showToast(toastMsg);
+  // Small delay so toast is visible before navigation
+  setTimeout(function() {
+    document.getElementById(formId).submit();
+  }, 600);
+}
+function showToast(msg) {
+  var t = document.getElementById('successToast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  setTimeout(function(){ t.style.display = 'none'; }, 3000);
+}
+// Close modals on backdrop click
+['approveModal','notifyModal','releaseModal','claimModal','rejectModal'].forEach(function(id) {
+  var el = document.getElementById(id);
+  if (el) el.addEventListener('click', function(e){ if(e.target===this) closeModal(id); });
+});
+</script>
 </body></html>
 
