@@ -4,7 +4,7 @@
 
   {{> sidebar-guidance activePage="applications"}}
 
-  <main class="main-content">
+  <main class="main-content" style="overflow-x:hidden;">
 
     <!-- Top Navigation -->
     <div class="nav-top" id="guidance-top-nav">
@@ -116,9 +116,9 @@
             Horizontal scrolling is intentional on small screens.
             The table will NEVER squeeze all columns into a tiny phone.
           -->
-          <div class="applications-table-scroll">
+          <div class="applications-table-scroll" style="overflow-x:auto;-webkit-overflow-scrolling:touch;">
 
-            <table class="applications-table">
+            <table class="applications-table" style="min-width:700px;">
 
               <thead>
                 <tr>
@@ -140,12 +140,12 @@
                   <tr>
 
                     <!-- ID -->
-                    <td class="text-gray-500 text-xs font-bold" style="background-color: #dbeafe; color: #0369a1; padding: 6px;">
+                    <td class="text-gray-500 text-xs font-bold" style="background-color: #dbeafe; color: #0369a1; padding: 6px; white-space:nowrap;">
                       #{{@index}}
                     </td>
 
                     <!-- STUDENT -->
-                    <td>
+                    <td style="white-space:nowrap;">
 
                       <div class="student-name">
                         {{this.surname}}, {{this.givenName}}
