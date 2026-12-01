@@ -612,9 +612,14 @@ export const updateProfile = async (req, res) => {
       birthdate, address, emergencyContact, guardianName, guardianContact,
       previousSchool, scholarshipInfo } = req.body;
 
-    const updates = { firstName, lastName, contactNo, course, yearLevel, section, studentId, bio,
+    const raw = { firstName, lastName, contactNo, course, yearLevel, section, studentId, bio,
       birthdate, address, emergencyContact, guardianName, guardianContact,
       previousSchool, scholarshipInfo };
+
+    // Remove undefined fields — Firestore rejects them
+    const updates = Object.fromEntries(
+      Object.entries(raw).filter(([, v]) => v !== undefined && v !== null)
+    );
 
     if (req.file) {
       updates.profileImage = `/uploads/avatars/${req.file.filename}`;
