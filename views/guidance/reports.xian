@@ -266,7 +266,7 @@
               <tr>
 
                 <td class="text-gray-500 text-xs">
-                  {{this.id}}
+                  {{add @index 1}}
                 </td>
 
 

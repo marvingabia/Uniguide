@@ -22,13 +22,13 @@ const redirectByRole = (res, role) => {
       return res.redirect('/student/dashboard');
 
     case 'cashier':
-      return res.redirect('/cashier/dashboard');
+      return res.redirect('/guidance/dashboard'); // staff access guidance
 
     case 'guidance':
       return res.redirect('/guidance/dashboard');
 
     default:
-      return res.redirect('/');
+      return res.redirect('/guidance/dashboard'); // any other staff role → guidance
   }
 };
 

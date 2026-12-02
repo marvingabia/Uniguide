@@ -68,7 +68,6 @@
               <label class="label">Role *</label>
               <div class="flex gap-2">
                 <select name="role" id="roleSelect" class="input flex-1" required onchange="handleRoleChange(this)">
-                  <option value="cashier">Cashier</option>
                   <option value="guidance">Guidance Staff</option>
                   <option value="__custom__">Other (type below)</option>
                 </select>

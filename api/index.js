@@ -744,25 +744,26 @@ app.post('/cashier/notifications/mark-read', requireRole('cashier'), cashier.mar
 // GUIDANCE ROUTES
 // ================================================================
 
-app.get('/guidance/home', requireRole('guidance'), guidance.dashboard);
-app.get('/guidance/dashboard', requireRole('guidance'), guidance.dashboard);
-app.get('/guidance/applications', requireRole('guidance'), guidance.allApplications);
-app.get('/guidance/application/:id', requireRole('guidance'), guidance.viewApplication);
-app.get('/guidance/application/:id/clearance', requireRole('guidance'), guidance.viewClearanceForm);
-app.post('/guidance/application/:id/notify-payment', requireRole('guidance'), guidance.notifyPayment);
-app.post('/guidance/application/:id/approve', requireRole('guidance'), guidance.approveApplication);
-app.post('/guidance/application/:id/release', requireRole('guidance'), guidance.releaseCertificate);
-app.post('/guidance/application/:id/reject', requireRole('guidance'), guidance.rejectApplication);
-app.post('/guidance/application/:id/claim', requireRole('guidance'), guidance.markClaimed);
-app.get('/guidance/announcements/new', requireRole('guidance'), guidance.showAnnouncementForm);
-app.post('/guidance/announcements', requireRole('guidance'), guidance.createAnnouncement);
-app.get('/guidance/announcements/:id/edit', requireRole('guidance'), guidance.editAnnouncement);
-app.post('/guidance/announcements/:id/edit', requireRole('guidance'), guidance.updateAnnouncement);
-app.post('/guidance/announcements/:id/delete', requireRole('guidance'), guidance.deleteAnnouncement);
-app.get('/guidance/users', requireRole('guidance'), guidance.manageUsers);
-app.get('/guidance/all-users', requireRole('guidance'), guidance.allUsers);
-app.post('/guidance/users/delete-bulk', requireRole('guidance'), guidance.deleteUsers);
-app.post('/guidance/users', requireRole('guidance'), guidance.createStaffAccount);
+app.get('/guidance/home', requireRole('guidance','cashier'), guidance.dashboard);
+app.get('/guidance/dashboard', requireRole('guidance','cashier'), guidance.dashboard);
+app.get('/guidance/applications', requireRole('guidance','cashier'), guidance.allApplications);
+app.get('/guidance/application/:id', requireRole('guidance','cashier'), guidance.viewApplication);
+app.get('/guidance/application/:id/clearance', requireRole('guidance','cashier'), guidance.viewClearanceForm);
+app.post('/guidance/application/:id/notify-payment', requireRole('guidance','cashier'), guidance.notifyPayment);
+app.post('/guidance/application/:id/approve', requireRole('guidance','cashier'), guidance.approveApplication);
+app.post('/guidance/application/:id/release', requireRole('guidance','cashier'), guidance.releaseCertificate);
+app.post('/guidance/application/:id/reject', requireRole('guidance','cashier'), guidance.rejectApplication);
+app.post('/guidance/application/:id/claim', requireRole('guidance','cashier'), guidance.markClaimed);
+app.get('/guidance/announcements/new', requireRole('guidance','cashier'), guidance.showAnnouncementForm);
+app.post('/guidance/announcements', requireRole('guidance','cashier'), guidance.createAnnouncement);
+app.get('/guidance/announcements/:id/edit', requireRole('guidance','cashier'), guidance.editAnnouncement);
+app.post('/guidance/announcements/:id/edit', requireRole('guidance','cashier'), guidance.updateAnnouncement);
+app.post('/guidance/announcements/:id/delete', requireRole('guidance','cashier'), guidance.deleteAnnouncement);
+app.get('/guidance/users', requireRole('guidance','cashier'), guidance.manageUsers);
+app.get('/guidance/all-users', requireRole('guidance','cashier'), guidance.allUsers);
+app.post('/guidance/users/delete-bulk', requireRole('guidance','cashier'), guidance.deleteUsers);
+app.post('/guidance/users', requireRole('guidance','cashier'), guidance.createStaffAccount);
+// Appointments — guidance counselor only
 app.get('/guidance/appointments', requireRole('guidance'), guidance.manageAppointments);
 app.post('/guidance/appointments/:id/update', requireRole('guidance'), guidance.updateAppointment);
 app.post('/guidance/appointments/:id/reschedule', requireRole('guidance'), guidance.rescheduleAppointment);
@@ -770,13 +771,13 @@ app.get('/guidance/time-slots', requireRole('guidance'), guidance.manageTimeSlot
 app.post('/guidance/time-slots', requireRole('guidance'), guidance.createTimeSlots);
 app.post('/guidance/time-slots/:id/delete', requireRole('guidance'), guidance.deleteTimeSlot);
 app.post('/guidance/time-slots/:id/toggle', requireRole('guidance'), guidance.toggleTimeSlot);
-app.get('/guidance/reports', requireRole('guidance'), guidance.reports);
-app.get('/guidance/notifications', requireRole('guidance'), guidance.viewNotifications);
-app.post('/guidance/notifications/mark-read', requireRole('guidance'), guidance.markNotificationsRead);
-app.get('/guidance/profiling', requireRole('guidance'), guidance.studentProfiling);
-app.get('/guidance/profiling/student/:id', requireRole('guidance'), guidance.viewStudentProfile);
-app.post('/guidance/profiling/student/:id', requireRole('guidance'), guidance.updateStudentProfile);
-app.post('/guidance/profiling/student/:id/session', requireRole('guidance'), guidance.addCounselingSession);
+app.get('/guidance/reports', requireRole('guidance','cashier'), guidance.reports);
+app.get('/guidance/notifications', requireRole('guidance','cashier'), guidance.viewNotifications);
+app.post('/guidance/notifications/mark-read', requireRole('guidance','cashier'), guidance.markNotificationsRead);
+app.get('/guidance/profiling', requireRole('guidance','cashier'), guidance.studentProfiling);
+app.get('/guidance/profiling/student/:id', requireRole('guidance','cashier'), guidance.viewStudentProfile);
+app.post('/guidance/profiling/student/:id', requireRole('guidance','cashier'), guidance.updateStudentProfile);
+app.post('/guidance/profiling/student/:id/session', requireRole('guidance','cashier'), guidance.addCounselingSession);
 
 // ================================================================
 // DEBUG: Log all requests before 404
