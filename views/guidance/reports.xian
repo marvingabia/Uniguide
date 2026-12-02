@@ -185,58 +185,23 @@
       <div class="reports-summary">
 
         <div class="card report-summary-card">
-
-          <p class="report-summary-number">
-            {{applications.length}}
-          </p>
-
-          <p class="text-gray-500 text-xs">
-            Total Requests
-          </p>
-
+          <p class="report-summary-number">{{totalRequests}}</p>
+          <p class="text-gray-500 text-xs">Total Requests</p>
         </div>
 
-
         <div class="card report-summary-card">
-
-          <p class="report-summary-number text-green-700">
-            {{currency totalCollection}}
-          </p>
-
-          <p class="text-gray-500 text-xs">
-            Total Collection
-          </p>
-
+          <p class="report-summary-number text-green-700">{{releasedCount}}</p>
+          <p class="text-gray-500 text-xs">Released / Claimed</p>
         </div>
 
-
         <div class="card report-summary-card">
-
-          <p class="report-summary-number text-yellow-600">
-
-            {{#each applications}}
-              {{#if (eq this.status 'released')}}
-              {{/if}}
-            {{/each}}
-
-          </p>
-
-          <p class="text-gray-500 text-xs">
-            Released
-          </p>
-
+          <p class="report-summary-number text-red-400">{{rejectedCount}}</p>
+          <p class="text-gray-500 text-xs">Rejected</p>
         </div>
 
-
         <div class="card report-summary-card">
-
-          <p class="report-summary-number text-red-400">
-          </p>
-
-          <p class="text-gray-500 text-xs">
-            Rejected
-          </p>
-
+          <p class="report-summary-number text-blue-600">{{applications.length}}</p>
+          <p class="text-gray-500 text-xs">Printed / Generated</p>
         </div>
 
       </div>

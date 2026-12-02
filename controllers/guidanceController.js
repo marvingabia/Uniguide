@@ -719,7 +719,10 @@ export const manageUsers = async (req, res) => {
 export const createStaffAccount = async (req, res) => {
   try {
     const bcrypt = await import('bcrypt');
-    const { firstName, lastName, email, password, role } = req.body;
+    const { firstName, lastName, email, password, role, customRole, staffId } = req.body;
+
+    // Use custom role if "Other" was selected
+    const finalRole = role === '__custom__' ? (customRole || 'staff') : role;
 
     const existing = await FirestoreAdapter.findUserByEmail(email);
     if (existing) {
@@ -731,12 +734,13 @@ export const createStaffAccount = async (req, res) => {
     await FirestoreAdapter.createUser({
       firstName, lastName, email,
       password: hashed,
-      role,
+      role: finalRole,
+      staffId: staffId || null,
       authMethod: 'local',
       isApproved: true
     });
 
-    req.flash('success', `${role.charAt(0).toUpperCase() + role.slice(1)} account created.`);
+    req.flash('success', `${finalRole.charAt(0).toUpperCase() + finalRole.slice(1)} account created.`);
     res.redirect('/guidance/users');
   } catch (error) {
     console.error('Create staff account error:', error.message);
@@ -991,57 +995,65 @@ export const reports = async (req, res) => {
     const selectedYear  = parseInt(year)  || now.getFullYear();
     const selectedMonth = parseInt(month) || (now.getMonth() + 1);
 
+    // Fetch all applications from Firestore
+    let allApplications = await FirestoreAdapter.getAllApplications();
+
     let applications = [];
-    let totalCollection = 0;
 
-    if (Application) {
-      if (type === 'daily') {
-        const today = new Date().toISOString().split('T')[0];
-        applications = await Application.findAll({
-          where: { createdAt: { [Op.gte]: new Date(today) } },
-          include: [{ model: User, as: 'student' }],
-          order: [['createdAt', 'DESC']]
-        });
-      } else if (type === 'monthly') {
-        applications = await Application.findAll({
-          include: [{ model: User, as: 'student' }],
-          order: [['createdAt', 'DESC']]
-        });
-        applications = applications.filter(a => {
-          const d = new Date(a.createdAt);
-          return d.getFullYear() === selectedYear && (d.getMonth() + 1) === selectedMonth;
-        });
-      } else {
-        applications = await Application.findAll({
-          include: [{ model: User, as: 'student' }],
-          order: [['createdAt', 'DESC']]
-        });
-      }
-
-      totalCollection = applications
-        .filter(a => ['receipt_issued', 'approved', 'released'].includes(a.status))
-        .reduce((s, a) => s + parseFloat(a.totalAmount || 0), 0);
+    if (type === 'daily') {
+      // Today in PH time
+      const todayPH = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' }); // YYYY-MM-DD
+      applications = allApplications.filter(a => {
+        if (!a.createdAt) return false;
+        // Handle both plain date string and ISO
+        const appDate = typeof a.createdAt === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(a.createdAt)
+          ? a.createdAt
+          : new Date(a.createdAt).toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
+        return appDate === todayPH;
+      });
+    } else if (type === 'monthly') {
+      applications = allApplications.filter(a => {
+        if (!a.createdAt) return false;
+        let d;
+        if (typeof a.createdAt === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(a.createdAt)) {
+          const [y, m] = a.createdAt.split('-');
+          return parseInt(y) === selectedYear && parseInt(m) === selectedMonth;
+        }
+        d = new Date(a.createdAt);
+        const phDate = new Date(d.toLocaleString('en-US', { timeZone: 'Asia/Manila' }));
+        return phDate.getFullYear() === selectedYear && (phDate.getMonth() + 1) === selectedMonth;
+      });
+    } else {
+      // All time
+      applications = allApplications;
     }
+
+    // Sort by createdAt descending
+    applications.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+
+    const releasedCount  = applications.filter(a => ['released','claimed'].includes(a.status)).length;
+    const rejectedCount  = applications.filter(a => a.status === 'rejected').length;
 
     const { notifications, unreadNotifCount } = await getSidebarNotifs(req.session.user.id);
     res.render('guidance/reports', {
-      title: 'Reports — GuidanceConnect',
+      title: 'Reports — UniGuide',
       user: req.session.user,
-      applications, totalCollection,
+      applications,
+      totalRequests: applications.length,
+      releasedCount,
+      rejectedCount,
       reportType: type, selectedYear, selectedMonth,
-      notifications, unreadNotifCount,
-      testMode: false
+      notifications, unreadNotifCount
     });
   } catch (error) {
     console.error('Reports error:', error.message);
     const { notifications, unreadNotifCount } = await getSidebarNotifs(req.session.user.id);
     res.render('guidance/reports', {
-      title: 'Reports — GuidanceConnect',
+      title: 'Reports — UniGuide',
       user: req.session.user,
-      applications: [], totalCollection: 0,
+      applications: [], totalRequests: 0, releasedCount: 0, rejectedCount: 0,
       reportType: 'monthly', selectedYear: new Date().getFullYear(), selectedMonth: new Date().getMonth() + 1,
-      notifications, unreadNotifCount,
-      testMode: false
+      notifications, unreadNotifCount
     });
   }
 };
