@@ -518,7 +518,13 @@
 
 
                       <td>
-                        {{this.timeSlot}}
+                        {{#if this.time}}
+                          {{this.time}}
+                        {{else if this.timeSlot}}
+                          {{this.timeSlot}}
+                        {{else}}
+                          —
+                        {{/if}}
                       </td>
 
 
@@ -541,8 +547,13 @@
 
 
                       <td class="text-xs">
-                        {{this.counselor.firstName}}
-                        {{this.counselor.lastName}}
+                        {{#if this.counselorName}}
+                          {{this.counselorName}}
+                        {{else if this.counselor}}
+                          {{this.counselor.firstName}} {{this.counselor.lastName}}
+                        {{else}}
+                          Dr. Dionisio E. Briñosa, Ed.D
+                        {{/if}}
                       </td>
 
 

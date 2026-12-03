@@ -1366,9 +1366,9 @@ export const createTimeSlots = async (req, res) => {
         try {
           const timeSlotData = {
             counselorId: req.session.user.id,
-            counselorName: req.session.user.firstName + ' ' + req.session.user.lastName,
+            counselorName: 'Dr. Dionisio E. Briñosa, Ed.D',
             date,
-            time, // Changed from timeSlot to time
+            time,
             purpose: slotPurpose,
             maxSlots: maxSlotsPerTime,
             bookedCount: 0,
