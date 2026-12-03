@@ -4,7 +4,7 @@
   "description": "MinSU Bongabong Campus Guidance Office Management System",
   "start_url": "/",
   "scope": "/",
-  "display": "standalone",
+  "display": "fullscreen",
   "background_color": "#1b5e38",
   "theme_color": "#1b5e38",
   "orientation": "portrait-primary",

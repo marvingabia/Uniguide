@@ -28,6 +28,38 @@
 
       {{> flash}}
 
+      <!-- Install App Banner - shown only on mobile browser (not installed PWA) -->
+      <div id="installBanner" style="display:none;background:linear-gradient(135deg,#059669,#047857);color:#fff;padding:14px 16px;border-radius:12px;margin-bottom:16px;box-shadow:0 4px 12px rgba(5,150,105,0.3);">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <div style="font-size:28px;flex-shrink:0;">📲</div>
+          <div style="flex:1;">
+            <p style="font-weight:700;font-size:14px;margin:0 0 2px;">Install UniGuide App</p>
+            <p style="font-size:12px;opacity:0.9;margin:0;">Get the full experience — no browser bar, faster, offline access</p>
+          </div>
+          <button onclick="triggerInstall()" style="background:#fff;color:#047857;border:none;border-radius:6px;padding:8px 14px;font-size:12px;font-weight:700;cursor:pointer;flex-shrink:0;">Install</button>
+        </div>
+      </div>
+
+      <script>
+      (function() {
+        var isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+        var dismissed = sessionStorage.getItem('installBannerDismissed');
+        if (!isStandalone && !dismissed) {
+          var banner = document.getElementById('installBanner');
+          if (banner) banner.style.display = 'block';
+        }
+      })();
+
+      function triggerInstall() {
+        if (window.handlePWAInstall) {
+          window.handlePWAInstall();
+        }
+        sessionStorage.setItem('installBannerDismissed', '1');
+        var banner = document.getElementById('installBanner');
+        if (banner) banner.style.display = 'none';
+      }
+      </script>
+
 
       <!-- Welcome Banner -->
       <div
