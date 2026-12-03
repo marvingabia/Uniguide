@@ -1260,6 +1260,19 @@
     return false; // prevent immediate submit
   }
 
+  function switchTab(tab) {
+    document.querySelectorAll('.tab-btn').forEach(function(btn) {
+      btn.classList.remove('active');
+    });
+    document.querySelectorAll('.tab-content').forEach(function(content) {
+      content.classList.remove('active');
+    });
+    var tabButton = document.getElementById('tab-' + tab);
+    var tabContent = document.getElementById('content-' + tab);
+    if (tabButton) tabButton.classList.add('active');
+    if (tabContent) tabContent.classList.add('active');
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('deleteSlotConfirmBtn').addEventListener('click', function () {
       closeModal('deleteSlotModal');
@@ -1282,37 +1295,6 @@
       }
     });
   });
-
-    document
-      .querySelectorAll('.tab-btn')
-      .forEach(function (btn) {
-        btn.classList.remove('active');
-      });
-
-
-    document
-      .querySelectorAll('.tab-content')
-      .forEach(function (content) {
-        content.classList.remove('active');
-      });
-
-
-    const tabButton =
-      document.getElementById('tab-' + tab);
-
-    const tabContent =
-      document.getElementById('content-' + tab);
-
-
-    if (tabButton) {
-      tabButton.classList.add('active');
-    }
-
-    if (tabContent) {
-      tabContent.classList.add('active');
-    }
-
-  }
 
 
   function openReschedule(
