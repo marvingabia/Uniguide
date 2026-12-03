@@ -1558,25 +1558,27 @@ export const analytics = async (req, res) => {
     });
 
     // ── Appointment stats ─────────────────────────────────────
-    const totalAppointments = allAppointments.length;
+    // Total = only active records (exclude cancelled)
     const apptApproved   = allAppointments.filter(a => a.status === 'approved').length;
     const apptPending    = allAppointments.filter(a => a.status === 'pending').length;
     const apptDone       = allAppointments.filter(a => a.status === 'done').length;
     const apptCancelled  = allAppointments.filter(a => a.status === 'cancelled').length;
+    const totalAppointments = apptApproved + apptPending + apptDone; // excludes cancelled
 
-    // Appointments by purpose
+    // Appointments by purpose (exclude cancelled)
     const purposeMap = {};
     allAppointments.forEach(a => {
+      if (a.status === 'cancelled') return;
       const p = a.purpose || 'Other';
       purposeMap[p] = (purposeMap[p] || 0) + 1;
     });
     const purposeLabels = Object.keys(purposeMap);
     const purposeData   = Object.values(purposeMap);
 
-    // Appointments per month (current year)
+    // Appointments per month (current year, exclude cancelled)
     const apptsByMonth = Array(12).fill(0);
     allAppointments.forEach(a => {
-      if (!a.createdAt) return;
+      if (!a.createdAt || a.status === 'cancelled') return;
       try {
         const d = new Date(a.createdAt);
         const ph = new Date(d.toLocaleString('en-US', { timeZone: 'Asia/Manila' }));
