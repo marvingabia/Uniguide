@@ -79,8 +79,9 @@
                 <tr>
                   <th>Student</th>
                   <th>Purpose</th>
-                  <th>Date</th>
-                  <th>Time</th>
+                  <th>Submitted</th>
+                  <th>Assigned Date</th>
+                  <th>Assigned Time</th>
                   <th>Notes</th>
                   <th>Status</th>
                   <th>Action</th>
@@ -115,10 +116,19 @@
 
 
                     <td class="text-slate-500 text-xs">
+                      {{#if this.createdAt}}
+                        {{formatDate this.createdAt}}
+                      {{else}}
+                        —
+                      {{/if}}
+                    </td>
+
+
+                    <td class="text-slate-500 text-xs">
                       {{#if this.assignedDate}}
                         {{formatDate this.assignedDate}}
                       {{else}}
-                        —
+                        <span class="text-amber-500 font-medium">Pending</span>
                       {{/if}}
                     </td>
 
@@ -127,7 +137,7 @@
                       {{#if this.assignedTime}}
                         {{this.assignedTime}}
                       {{else}}
-                        —
+                        <span class="text-amber-500 font-medium">—</span>
                       {{/if}}
                     </td>
 
