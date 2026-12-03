@@ -772,6 +772,7 @@ app.post('/guidance/time-slots', requireRole('guidance'), guidance.createTimeSlo
 app.post('/guidance/time-slots/:id/delete', requireRole('guidance'), guidance.deleteTimeSlot);
 app.post('/guidance/time-slots/:id/toggle', requireRole('guidance'), guidance.toggleTimeSlot);
 app.get('/guidance/reports', requireRole('guidance','cashier'), guidance.reports);
+app.get('/guidance/analytics', requireRole('guidance','cashier'), guidance.analytics);
 app.get('/guidance/notifications', requireRole('guidance','cashier'), guidance.viewNotifications);
 app.post('/guidance/notifications/mark-read', requireRole('guidance','cashier'), guidance.markNotificationsRead);
 app.get('/guidance/profiling', requireRole('guidance','cashier'), guidance.studentProfiling);
