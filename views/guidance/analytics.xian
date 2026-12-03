@@ -1,0 +1,322 @@
+{{> head}}
+
+<div class="flex h-screen overflow-hidden">
+
+  {{> sidebar-guidance activePage="analytics"}}
+
+  <div class="flex-1 overflow-y-auto bg-slate-100">
+
+    <div class="nav-top">
+      <div>
+        <h1 class="text-base font-bold text-slate-800">📈 Analytics</h1>
+        <p class="text-slate-500 text-xs">System overview for {{thisYear}}</p>
+      </div>
+      <span class="text-slate-600 text-sm font-medium">
+        {{user.firstName}} {{user.lastName}}
+      </span>
+    </div>
+
+    <div class="px-5 py-5 space-y-6">
+
+      {{> flash}}
+
+      <!-- ══════════════════════════════════════════════════
+           STAT CARDS ROW 1 — Applications
+      ══════════════════════════════════════════════════ -->
+      <div>
+        <h2 class="text-xs font-bold text-slate-500 uppercase tracking-wide mb-3">📋 Applications</h2>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;">
+
+          <div class="card text-center py-5" style="border-top:4px solid #1b5e38;">
+            <p style="font-size:2rem;font-weight:800;color:#1b5e38;margin:0;">{{totalApplications}}</p>
+            <p style="font-size:.75rem;color:#64748b;margin:4px 0 0;">Total</p>
+          </div>
+
+          <div class="card text-center py-5" style="border-top:4px solid #22c55e;">
+            <p style="font-size:2rem;font-weight:800;color:#16a34a;margin:0;">{{released}}</p>
+            <p style="font-size:.75rem;color:#64748b;margin:4px 0 0;">Released</p>
+          </div>
+
+          <div class="card text-center py-5" style="border-top:4px solid #f59e0b;">
+            <p style="font-size:2rem;font-weight:800;color:#d97706;margin:0;">{{pending}}</p>
+            <p style="font-size:.75rem;color:#64748b;margin:4px 0 0;">Pending</p>
+          </div>
+
+          <div class="card text-center py-5" style="border-top:4px solid #3b82f6;">
+            <p style="font-size:2rem;font-weight:800;color:#2563eb;margin:0;">{{processing}}</p>
+            <p style="font-size:.75rem;color:#64748b;margin:4px 0 0;">Processing</p>
+          </div>
+
+          <div class="card text-center py-5" style="border-top:4px solid #ef4444;">
+            <p style="font-size:2rem;font-weight:800;color:#dc2626;margin:0;">{{rejected}}</p>
+            <p style="font-size:.75rem;color:#64748b;margin:4px 0 0;">Rejected</p>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════════════════
+           STAT CARDS ROW 2 — Appointments
+      ══════════════════════════════════════════════════ -->
+      <div>
+        <h2 class="text-xs font-bold text-slate-500 uppercase tracking-wide mb-3">📅 Appointments</h2>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;">
+
+          <div class="card text-center py-5" style="border-top:4px solid #1b5e38;">
+            <p style="font-size:2rem;font-weight:800;color:#1b5e38;margin:0;">{{totalAppointments}}</p>
+            <p style="font-size:.75rem;color:#64748b;margin:4px 0 0;">Total</p>
+          </div>
+
+          <div class="card text-center py-5" style="border-top:4px solid #22c55e;">
+            <p style="font-size:2rem;font-weight:800;color:#16a34a;margin:0;">{{apptApproved}}</p>
+            <p style="font-size:.75rem;color:#64748b;margin:4px 0 0;">Approved</p>
+          </div>
+
+          <div class="card text-center py-5" style="border-top:4px solid #f59e0b;">
+            <p style="font-size:2rem;font-weight:800;color:#d97706;margin:0;">{{apptPending}}</p>
+            <p style="font-size:.75rem;color:#64748b;margin:4px 0 0;">Pending</p>
+          </div>
+
+          <div class="card text-center py-5" style="border-top:4px solid #6366f1;">
+            <p style="font-size:2rem;font-weight:800;color:#4f46e5;margin:0;">{{apptDone}}</p>
+            <p style="font-size:.75rem;color:#64748b;margin:4px 0 0;">Done</p>
+          </div>
+
+          <div class="card text-center py-5" style="border-top:4px solid #ef4444;">
+            <p style="font-size:2rem;font-weight:800;color:#dc2626;margin:0;">{{apptCancelled}}</p>
+            <p style="font-size:.75rem;color:#64748b;margin:4px 0 0;">Cancelled</p>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════════════════
+           STAT CARDS ROW 3 — Students & Slots
+      ══════════════════════════════════════════════════ -->
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;">
+
+        <div class="card text-center py-5" style="border-top:4px solid #0ea5e9;">
+          <p style="font-size:2rem;font-weight:800;color:#0284c7;margin:0;">{{totalStudents}}</p>
+          <p style="font-size:.75rem;color:#64748b;margin:4px 0 0;">👥 Total Students</p>
+        </div>
+
+        <div class="card text-center py-5" style="border-top:4px solid #1b5e38;">
+          <p style="font-size:2rem;font-weight:800;color:#1b5e38;margin:0;">{{totalSlots}}</p>
+          <p style="font-size:.75rem;color:#64748b;margin:4px 0 0;">⏰ Time Slots</p>
+        </div>
+
+        <div class="card text-center py-5" style="border-top:4px solid #22c55e;">
+          <p style="font-size:2rem;font-weight:800;color:#16a34a;margin:0;">{{availableSlots}}</p>
+          <p style="font-size:.75rem;color:#64748b;margin:4px 0 0;">✅ Available Slots</p>
+        </div>
+
+        <div class="card text-center py-5" style="border-top:4px solid #6366f1;">
+          <p style="font-size:2rem;font-weight:800;color:#4f46e5;margin:0;">{{totalBooked}}/{{totalCapacity}}</p>
+          <p style="font-size:.75rem;color:#64748b;margin:4px 0 0;">📌 Booked/Capacity</p>
+        </div>
+
+      </div>
+
+      <!-- ══════════════════════════════════════════════════
+           CHARTS ROW 1 — Monthly Applications + Appointments
+      ══════════════════════════════════════════════════ -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+
+        <div class="card">
+          <h3 style="font-size:.8rem;font-weight:700;color:#1b5e38;margin:0 0 16px;text-transform:uppercase;letter-spacing:.05em;">
+            📋 Applications per Month ({{thisYear}})
+          </h3>
+          <canvas id="appsMonthChart" height="220"></canvas>
+        </div>
+
+        <div class="card">
+          <h3 style="font-size:.8rem;font-weight:700;color:#1b5e38;margin:0 0 16px;text-transform:uppercase;letter-spacing:.05em;">
+            📅 Appointments per Month ({{thisYear}})
+          </h3>
+          <canvas id="apptsMonthChart" height="220"></canvas>
+        </div>
+
+      </div>
+
+      <!-- ══════════════════════════════════════════════════
+           CHARTS ROW 2 — Appointment status pie + Purpose bar
+      ══════════════════════════════════════════════════ -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+
+        <div class="card">
+          <h3 style="font-size:.8rem;font-weight:700;color:#1b5e38;margin:0 0 16px;text-transform:uppercase;letter-spacing:.05em;">
+            📊 Appointment Status
+          </h3>
+          <div style="max-width:280px;margin:0 auto;">
+            <canvas id="apptStatusChart" height="220"></canvas>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="font-size:.8rem;font-weight:700;color:#1b5e38;margin:0 0 16px;text-transform:uppercase;letter-spacing:.05em;">
+            🎯 Appointments by Purpose
+          </h3>
+          <canvas id="purposeChart" height="220"></canvas>
+        </div>
+
+      </div>
+
+      <!-- ══════════════════════════════════════════════════
+           CHART ROW 3 — Students registered per month
+      ══════════════════════════════════════════════════ -->
+      <div class="card">
+        <h3 style="font-size:.8rem;font-weight:700;color:#1b5e38;margin:0 0 16px;text-transform:uppercase;letter-spacing:.05em;">
+          👥 New Student Registrations per Month ({{thisYear}})
+        </h3>
+        <canvas id="studentsMonthChart" height="120"></canvas>
+      </div>
+
+      <!-- Quick links back -->
+      <div style="display:flex;gap:12px;flex-wrap:wrap;padding-bottom:16px;">
+        <a href="/guidance/reports" class="btn-outline btn-sm">📊 Go to Reports</a>
+        <a href="/guidance/appointments" class="btn-outline btn-sm">📅 Appointments</a>
+        <a href="/guidance/applications" class="btn-outline btn-sm">📋 Student Requests</a>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<script>
+  const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+  const appsByMonth      = {{{appsByMonth}}};
+  const apptsByMonth     = {{{apptsByMonth}}};
+  const studentsByMonth  = {{{studentsByMonth}}};
+  const purposeLabels    = {{{purposeLabels}}};
+  const purposeData      = {{{purposeData}}};
+
+  const apptApproved  = {{apptApproved}};
+  const apptPending   = {{apptPending}};
+  const apptDone      = {{apptDone}};
+  const apptCancelled = {{apptCancelled}};
+
+  // ── Chart defaults ──────────────────────────────────────
+  Chart.defaults.font.family = "'Inter','Segoe UI',sans-serif";
+  Chart.defaults.font.size   = 11;
+  Chart.defaults.color       = '#64748b';
+
+  // ── Applications per month ──────────────────────────────
+  new Chart(document.getElementById('appsMonthChart'), {
+    type: 'bar',
+    data: {
+      labels: MONTHS,
+      datasets: [{
+        label: 'Applications',
+        data: appsByMonth,
+        backgroundColor: 'rgba(27,94,56,.7)',
+        borderColor: '#1b5e38',
+        borderWidth: 1,
+        borderRadius: 4
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+    }
+  });
+
+  // ── Appointments per month ──────────────────────────────
+  new Chart(document.getElementById('apptsMonthChart'), {
+    type: 'bar',
+    data: {
+      labels: MONTHS,
+      datasets: [{
+        label: 'Appointments',
+        data: apptsByMonth,
+        backgroundColor: 'rgba(99,102,241,.7)',
+        borderColor: '#6366f1',
+        borderWidth: 1,
+        borderRadius: 4
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+    }
+  });
+
+  // ── Appointment status doughnut ─────────────────────────
+  new Chart(document.getElementById('apptStatusChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Approved', 'Pending', 'Done', 'Cancelled'],
+      datasets: [{
+        data: [apptApproved, apptPending, apptDone, apptCancelled],
+        backgroundColor: ['#22c55e','#f59e0b','#6366f1','#ef4444'],
+        borderWidth: 2,
+        borderColor: '#fff'
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { position: 'bottom', labels: { padding: 12, boxWidth: 12 } }
+      }
+    }
+  });
+
+  // ── Appointments by purpose ─────────────────────────────
+  new Chart(document.getElementById('purposeChart'), {
+    type: 'bar',
+    data: {
+      labels: purposeLabels.length ? purposeLabels : ['No data'],
+      datasets: [{
+        label: 'Count',
+        data: purposeData.length ? purposeData : [0],
+        backgroundColor: [
+          'rgba(27,94,56,.75)',
+          'rgba(99,102,241,.75)',
+          'rgba(245,158,11,.75)',
+          'rgba(239,68,68,.75)',
+          'rgba(14,165,233,.75)',
+          'rgba(168,85,247,.75)'
+        ],
+        borderRadius: 4
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+    }
+  });
+
+  // ── Students registered per month ───────────────────────
+  new Chart(document.getElementById('studentsMonthChart'), {
+    type: 'line',
+    data: {
+      labels: MONTHS,
+      datasets: [{
+        label: 'New Students',
+        data: studentsByMonth,
+        fill: true,
+        backgroundColor: 'rgba(14,165,233,.12)',
+        borderColor: '#0ea5e9',
+        borderWidth: 2,
+        pointBackgroundColor: '#0ea5e9',
+        pointRadius: 4,
+        tension: 0.4
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+    }
+  });
+</script>
+
+
+</body>
+</html>

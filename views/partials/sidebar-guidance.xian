@@ -238,6 +238,15 @@
       <span>Reports</span>
     </a>
 
+    <!-- ANALYTICS -->
+    <a
+      href="/guidance/analytics"
+      class="sidebar-link {{#if (eq activePage 'analytics')}}active{{/if}}"
+    >
+      <span>📈</span>
+      <span>Analytics</span>
+    </a>
+
     <!-- MANAGE USERS -->
     <a
       href="/guidance/users"
@@ -258,6 +267,17 @@
         <span class="notif-badge">{{unreadNotifCount}}</span>
       {{/if}}
     </a>
+
+    <!-- ENABLE PUSH NOTIFICATIONS -->
+    <button
+      type="button"
+      id="enablePushBtn"
+      class="sidebar-link"
+      style="border:none;cursor:pointer;background:transparent;width:100%;text-align:left;"
+      onclick="UniGuidePush.subscribe().then(ok => { if(ok){ document.getElementById('enablePushBtn').style.display='none'; } })">
+      <span>🔕</span>
+      <span>Enable Notifications</span>
+    </button>
 
   </nav>
 

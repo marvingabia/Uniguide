@@ -1521,3 +1521,125 @@ export const toggleTimeSlot = async (req, res) => {
 
 
 
+
+// ── Analytics ────────────────────────────────────────────────────────────────
+export const analytics = async (req, res) => {
+  try {
+    const now = new Date();
+    const phNow = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Manila' }));
+    const thisYear  = phNow.getFullYear();
+    const thisMonth = phNow.getMonth() + 1;
+
+    // ── Raw data ──────────────────────────────────────────────
+    const [allApplications, allAppointments, allUsers, allTimeSlots] = await Promise.all([
+      FirestoreAdapter.getAllApplications().catch(() => []),
+      FirestoreAdapter.getCollectionData('appointmentRequests').catch(() => []),
+      FirestoreAdapter.getAllUsers({ role: 'student' }).catch(() => []),
+      FirestoreAdapter.getCollectionData('timeSlots').catch(() => [])
+    ]);
+
+    // ── Application stats ─────────────────────────────────────
+    const totalApplications = allApplications.length;
+    const released  = allApplications.filter(a => ['released','claimed'].includes(a.status)).length;
+    const pending   = allApplications.filter(a => a.status === 'pending').length;
+    const rejected  = allApplications.filter(a => a.status === 'rejected').length;
+    const processing = allApplications.filter(a => !['released','claimed','rejected','pending'].includes(a.status)).length;
+
+    // Applications per month (current year)
+    const appsByMonth = Array(12).fill(0);
+    allApplications.forEach(a => {
+      if (!a.createdAt) return;
+      let d;
+      try {
+        d = new Date(a.createdAt);
+        const ph = new Date(d.toLocaleString('en-US', { timeZone: 'Asia/Manila' }));
+        if (ph.getFullYear() === thisYear) appsByMonth[ph.getMonth()]++;
+      } catch {}
+    });
+
+    // ── Appointment stats ─────────────────────────────────────
+    const totalAppointments = allAppointments.length;
+    const apptApproved   = allAppointments.filter(a => a.status === 'approved').length;
+    const apptPending    = allAppointments.filter(a => a.status === 'pending').length;
+    const apptDone       = allAppointments.filter(a => a.status === 'done').length;
+    const apptCancelled  = allAppointments.filter(a => a.status === 'cancelled').length;
+
+    // Appointments by purpose
+    const purposeMap = {};
+    allAppointments.forEach(a => {
+      const p = a.purpose || 'Other';
+      purposeMap[p] = (purposeMap[p] || 0) + 1;
+    });
+    const purposeLabels = Object.keys(purposeMap);
+    const purposeData   = Object.values(purposeMap);
+
+    // Appointments per month (current year)
+    const apptsByMonth = Array(12).fill(0);
+    allAppointments.forEach(a => {
+      if (!a.createdAt) return;
+      try {
+        const d = new Date(a.createdAt);
+        const ph = new Date(d.toLocaleString('en-US', { timeZone: 'Asia/Manila' }));
+        if (ph.getFullYear() === thisYear) apptsByMonth[ph.getMonth()]++;
+      } catch {}
+    });
+
+    // ── Student stats ─────────────────────────────────────────
+    const totalStudents = allUsers.length;
+
+    // Students registered per month (current year)
+    const studentsByMonth = Array(12).fill(0);
+    allUsers.forEach(u => {
+      const raw = u.createdAt || u.registeredAt;
+      if (!raw) return;
+      try {
+        const d = new Date(raw);
+        const ph = new Date(d.toLocaleString('en-US', { timeZone: 'Asia/Manila' }));
+        if (ph.getFullYear() === thisYear) studentsByMonth[ph.getMonth()]++;
+      } catch {}
+    });
+
+    // ── Time slot stats ───────────────────────────────────────
+    const totalSlots    = allTimeSlots.length;
+    const availableSlots = allTimeSlots.filter(s => s.isAvailable).length;
+    const totalCapacity = allTimeSlots.reduce((s, slot) => s + (parseInt(slot.maxSlots) || 0), 0);
+    const totalBooked   = allTimeSlots.reduce((s, slot) => s + (parseInt(slot.bookedCount) || 0), 0);
+
+    const { notifications, unreadNotifCount } = await getSidebarNotifs(req.session.user.id);
+
+    res.render('guidance/analytics', {
+      title: 'Analytics — UniGuide',
+      user: req.session.user,
+      notifications, unreadNotifCount,
+      // Application
+      totalApplications, released, pending, rejected, processing,
+      appsByMonth: JSON.stringify(appsByMonth),
+      // Appointments
+      totalAppointments, apptApproved, apptPending, apptDone, apptCancelled,
+      apptsByMonth: JSON.stringify(apptsByMonth),
+      purposeLabels: JSON.stringify(purposeLabels),
+      purposeData:   JSON.stringify(purposeData),
+      // Students
+      totalStudents,
+      studentsByMonth: JSON.stringify(studentsByMonth),
+      // Slots
+      totalSlots, availableSlots, totalCapacity, totalBooked,
+      thisYear
+    });
+  } catch (error) {
+    console.error('Analytics error:', error.message);
+    const { notifications, unreadNotifCount } = await getSidebarNotifs(req.session.user.id);
+    res.render('guidance/analytics', {
+      title: 'Analytics — UniGuide',
+      user: req.session.user,
+      notifications, unreadNotifCount,
+      totalApplications: 0, released: 0, pending: 0, rejected: 0, processing: 0,
+      appsByMonth: '[]',
+      totalAppointments: 0, apptApproved: 0, apptPending: 0, apptDone: 0, apptCancelled: 0,
+      apptsByMonth: '[]', purposeLabels: '[]', purposeData: '[]',
+      totalStudents: 0, studentsByMonth: '[]',
+      totalSlots: 0, availableSlots: 0, totalCapacity: 0, totalBooked: 0,
+      thisYear: new Date().getFullYear()
+    });
+  }
+};

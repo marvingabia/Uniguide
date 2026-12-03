@@ -8,6 +8,8 @@ import * as student  from '../controllers/studentController.js';
 import * as cashier  from '../controllers/cashierController.js';
 import * as guidance from '../controllers/guidanceController.js';
 import { requireRole } from '../middleware/auth.js';
+import { savePushSubscription, deletePushSubscription } from '../utils/pushNotifications.js';
+import { FirestoreAdapter } from '../models/firestore-adapter.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const router = express.Router();
@@ -126,6 +128,7 @@ router.post('/guidance/time-slots',                         requireRole('guidanc
 router.post('/guidance/time-slots/:id/delete',              requireRole('guidance'), guidance.deleteTimeSlot);
 router.post('/guidance/time-slots/:id/toggle',              requireRole('guidance'), guidance.toggleTimeSlot);
 router.get('/guidance/reports',                             requireRole('guidance','cashier'), guidance.reports);
+router.get('/guidance/analytics',                           requireRole('guidance','cashier'), guidance.analytics);
 router.get('/guidance/notifications',                       requireRole('guidance','cashier'), guidance.viewNotifications);
 router.post('/guidance/notifications/mark-read',            requireRole('guidance','cashier'), guidance.markNotificationsRead);
 router.get('/guidance/profiling',                           requireRole('guidance','cashier'), guidance.studentProfiling);
@@ -134,5 +137,43 @@ router.post('/guidance/profiling/student/:id',              requireRole('guidanc
 router.post('/guidance/profiling/student/:id/session',      requireRole('guidance','cashier'), guidance.addCounselingSession);
 router.get('/guidance/all-users',                           requireRole('guidance','cashier'), guidance.allUsers);
 router.post('/guidance/users/delete-bulk',                  requireRole('guidance','cashier'), guidance.deleteUsers);
+
+// ── Push Notifications ──────────────────────────────────────────
+// Save browser push subscription
+router.post('/push/subscribe', async (req, res) => {
+  if (!req.session.user) return res.status(401).json({ error: 'Unauthorized' });
+  try {
+    const { subscription } = req.body;
+    if (!subscription) return res.status(400).json({ error: 'No subscription' });
+    await savePushSubscription(req.session.user.id, subscription);
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('Push subscribe error:', err.message);
+    res.status(500).json({ error: 'Failed to save subscription' });
+  }
+});
+
+// Remove browser push subscription
+router.post('/push/unsubscribe', async (req, res) => {
+  if (!req.session.user) return res.status(401).json({ error: 'Unauthorized' });
+  try {
+    await deletePushSubscription(req.session.user.id);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to remove subscription' });
+  }
+});
+
+// API: unread notification count (used by polling)
+router.get('/api/notifications/unread-count', async (req, res) => {
+  if (!req.session.user) return res.status(401).json({ count: 0 });
+  try {
+    const notifications = await FirestoreAdapter.getUserNotifications(req.session.user.id);
+    const count = notifications.filter(n => !n.isRead).length;
+    res.json({ count });
+  } catch (err) {
+    res.json({ count: 0 });
+  }
+});
 
 export default router;
