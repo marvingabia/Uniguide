@@ -160,34 +160,26 @@
 
                         {{#if (eq this.status 'pending')}}
 
-                          <form
-                            action="/guidance/appointments/{{this.id}}/update"
-                            method="POST"
-                            class="flex gap-1"
-                          >
+                          <div class="flex gap-1">
 
                             <button
-                              type="submit"
-                              name="status"
-                              value="approved"
+                              type="button"
                               class="btn-green btn-sm"
-                              onclick="return confirm('Approve this appointment?')"
+                              onclick="openApproveModal('{{this.id}}', '{{this.firstName}} {{this.lastName}}')"
                             >
                               ✓ Approve
                             </button>
 
 
                             <button
-                              type="submit"
-                              name="status"
-                              value="cancelled"
+                              type="button"
                               class="btn-red btn-sm"
-                              onclick="return confirm('Cancel this appointment?')"
+                              onclick="openCancelModal('{{this.id}}', '{{this.firstName}} {{this.lastName}}')"
                             >
                               ✕
                             </button>
 
-                          </form>
+                          </div>
 
                         {{else if (eq this.status 'approved')}}
 
@@ -612,7 +604,7 @@
                             action="/guidance/time-slots/{{this.id}}/delete"
                             method="POST"
                             class="inline"
-                            onsubmit="return confirm('Delete this time slot?')"
+                            onsubmit="return confirmDeleteSlot(this)"
                           >
 
                             <button
@@ -650,6 +642,322 @@
         </div>
 
       </div>
+
+    </div>
+
+  </div>
+
+</div>
+
+
+<!-- =========================================================
+     APPROVE MODAL
+     ========================================================= -->
+
+<div
+  id="approveModal"
+  class="hidden"
+  style="
+    position:fixed;
+    inset:0;
+    z-index:99999;
+    background:rgba(0,0,0,.45);
+    align-items:center;
+    justify-content:center;
+  "
+>
+
+  <div
+    style="
+      background:#fff;
+      border-radius:16px;
+      padding:28px 28px 24px;
+      width:calc(100% - 32px);
+      max-width:380px;
+      box-shadow:0 8px 32px rgba(0,0,0,.18);
+      text-align:center;
+    "
+  >
+
+    <div style="font-size:2.5rem;margin-bottom:8px;">✅</div>
+
+    <h2
+      style="
+        font-size:1.05rem;
+        font-weight:700;
+        color:#1b5e38;
+        margin:0 0 6px;
+      "
+    >
+      Approve Appointment
+    </h2>
+
+    <p
+      id="approveModalText"
+      style="
+        font-size:.875rem;
+        color:#475569;
+        margin-bottom:24px;
+      "
+    ></p>
+
+    <form id="approveForm" method="POST">
+      <input type="hidden" name="status" value="approved">
+      <div style="display:flex;gap:10px;justify-content:center;">
+
+        <button
+          type="button"
+          onclick="closeModal('approveModal')"
+          style="
+            background:#f1f5f9;
+            color:#475569;
+            border:none;
+            padding:9px 22px;
+            border-radius:8px;
+            font-weight:600;
+            cursor:pointer;
+            font-size:.875rem;
+          "
+        >
+          Cancel
+        </button>
+
+        <button
+          type="submit"
+          style="
+            background:#1b5e38;
+            color:#fff;
+            border:none;
+            padding:9px 22px;
+            border-radius:8px;
+            font-weight:600;
+            cursor:pointer;
+            font-size:.875rem;
+          "
+        >
+          ✓ Approve
+        </button>
+
+      </div>
+    </form>
+
+  </div>
+
+</div>
+
+
+<!-- =========================================================
+     CANCEL APPOINTMENT MODAL
+     ========================================================= -->
+
+<div
+  id="cancelModal"
+  class="hidden"
+  style="
+    position:fixed;
+    inset:0;
+    z-index:99999;
+    background:rgba(0,0,0,.45);
+    align-items:center;
+    justify-content:center;
+  "
+>
+
+  <div
+    style="
+      background:#fff;
+      border-radius:16px;
+      padding:28px 28px 24px;
+      width:calc(100% - 32px);
+      max-width:380px;
+      box-shadow:0 8px 32px rgba(0,0,0,.18);
+      text-align:center;
+    "
+  >
+
+    <div style="font-size:2.5rem;margin-bottom:8px;">❌</div>
+
+    <h2
+      style="
+        font-size:1.05rem;
+        font-weight:700;
+        color:#b91c1c;
+        margin:0 0 6px;
+      "
+    >
+      Cancel Appointment
+    </h2>
+
+    <p
+      id="cancelModalText"
+      style="
+        font-size:.875rem;
+        color:#475569;
+        margin-bottom:16px;
+      "
+    ></p>
+
+    <form id="cancelForm" method="POST">
+      <input type="hidden" name="status" value="cancelled">
+
+      <div style="margin-bottom:20px;text-align:left;">
+        <label
+          style="
+            font-size:.8rem;
+            font-weight:600;
+            color:#475569;
+            display:block;
+            margin-bottom:4px;
+          "
+        >
+          Reason (optional)
+        </label>
+        <input
+          type="text"
+          name="cancelReason"
+          placeholder="e.g., Schedule conflict"
+          style="
+            width:100%;
+            padding:8px 12px;
+            border:1.5px solid #cbd5e1;
+            border-radius:8px;
+            font-size:.875rem;
+            box-sizing:border-box;
+          "
+        >
+      </div>
+
+      <div style="display:flex;gap:10px;justify-content:center;">
+
+        <button
+          type="button"
+          onclick="closeModal('cancelModal')"
+          style="
+            background:#f1f5f9;
+            color:#475569;
+            border:none;
+            padding:9px 22px;
+            border-radius:8px;
+            font-weight:600;
+            cursor:pointer;
+            font-size:.875rem;
+          "
+        >
+          Back
+        </button>
+
+        <button
+          type="submit"
+          style="
+            background:#dc2626;
+            color:#fff;
+            border:none;
+            padding:9px 22px;
+            border-radius:8px;
+            font-weight:600;
+            cursor:pointer;
+            font-size:.875rem;
+          "
+        >
+          Cancel Appointment
+        </button>
+
+      </div>
+    </form>
+
+  </div>
+
+</div>
+
+
+<!-- =========================================================
+     DELETE TIME SLOT CONFIRM MODAL
+     ========================================================= -->
+
+<div
+  id="deleteSlotModal"
+  class="hidden"
+  style="
+    position:fixed;
+    inset:0;
+    z-index:99999;
+    background:rgba(0,0,0,.45);
+    align-items:center;
+    justify-content:center;
+  "
+>
+
+  <div
+    style="
+      background:#fff;
+      border-radius:16px;
+      padding:28px 28px 24px;
+      width:calc(100% - 32px);
+      max-width:360px;
+      box-shadow:0 8px 32px rgba(0,0,0,.18);
+      text-align:center;
+    "
+  >
+
+    <div style="font-size:2.5rem;margin-bottom:8px;">🗑️</div>
+
+    <h2
+      style="
+        font-size:1.05rem;
+        font-weight:700;
+        color:#b91c1c;
+        margin:0 0 8px;
+      "
+    >
+      Delete Time Slot
+    </h2>
+
+    <p
+      style="
+        font-size:.875rem;
+        color:#475569;
+        margin-bottom:24px;
+      "
+    >
+      Are you sure you want to delete this time slot?
+      This cannot be undone.
+    </p>
+
+    <div style="display:flex;gap:10px;justify-content:center;">
+
+      <button
+        type="button"
+        onclick="closeModal('deleteSlotModal')"
+        style="
+          background:#f1f5f9;
+          color:#475569;
+          border:none;
+          padding:9px 22px;
+          border-radius:8px;
+          font-weight:600;
+          cursor:pointer;
+          font-size:.875rem;
+        "
+      >
+        Back
+      </button>
+
+      <button
+        type="button"
+        id="deleteSlotConfirmBtn"
+        style="
+          background:#dc2626;
+          color:#fff;
+          border:none;
+          padding:9px 22px;
+          border-radius:8px;
+          font-weight:600;
+          cursor:pointer;
+          font-size:.875rem;
+        "
+      >
+        Yes, Delete
+      </button>
 
     </div>
 
@@ -904,7 +1212,66 @@
 
 <script>
 
-  function switchTab(tab) {
+  // ── Generic modal helpers ─────────────────────────────────
+  function openModal(id) {
+    const el = document.getElementById(id);
+    if (el) { el.style.display = 'flex'; el.classList.remove('hidden'); }
+  }
+  function closeModal(id) {
+    const el = document.getElementById(id);
+    if (el) { el.style.display = 'none'; el.classList.add('hidden'); }
+  }
+
+  // ── Approve modal ─────────────────────────────────────────
+  function openApproveModal(id, studentName) {
+    document.getElementById('approveModalText').textContent =
+      'Approve the appointment for ' + studentName + '?';
+    document.getElementById('approveForm').action =
+      '/guidance/appointments/' + encodeURIComponent(id) + '/update';
+    openModal('approveModal');
+  }
+
+  // ── Cancel modal ──────────────────────────────────────────
+  function openCancelModal(id, studentName) {
+    document.getElementById('cancelModalText').textContent =
+      'Cancel the appointment for ' + studentName + '?';
+    document.getElementById('cancelForm').action =
+      '/guidance/appointments/' + encodeURIComponent(id) + '/update';
+    document.querySelector('#cancelForm input[name="cancelReason"]').value = '';
+    openModal('cancelModal');
+  }
+
+  // ── Delete time slot modal ────────────────────────────────
+  var _pendingDeleteForm = null;
+
+  function confirmDeleteSlot(form) {
+    _pendingDeleteForm = form;
+    openModal('deleteSlotModal');
+    return false; // prevent immediate submit
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    document.getElementById('deleteSlotConfirmBtn').addEventListener('click', function () {
+      closeModal('deleteSlotModal');
+      if (_pendingDeleteForm) { _pendingDeleteForm.submit(); _pendingDeleteForm = null; }
+    });
+
+    // Close modals on backdrop click
+    ['approveModal','cancelModal','deleteSlotModal','rescheduleModal'].forEach(function(id) {
+      var el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('click', function(e) {
+          if (e.target === el) closeModal(id);
+        });
+      }
+    });
+
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        ['approveModal','cancelModal','deleteSlotModal','rescheduleModal'].forEach(closeModal);
+      }
+    });
+  });
 
     document
       .querySelectorAll('.tab-btn')
@@ -1007,60 +1374,9 @@
 
 
   function closeReschedule() {
-
-    const modal =
-      document.getElementById('rescheduleModal');
-
-
-    if (!modal) {
-      return;
-    }
-
-
-    modal.style.display = 'none';
-
-    modal.classList.add('hidden');
-
+    closeModal('rescheduleModal');
   }
 
-
-  document.addEventListener(
-    'DOMContentLoaded',
-    function () {
-
-      const modal =
-        document.getElementById('rescheduleModal');
-
-
-      if (modal) {
-
-        modal.addEventListener(
-          'click',
-          function (event) {
-
-            if (event.target === modal) {
-              closeReschedule();
-            }
-
-          }
-        );
-
-      }
-
-
-      document.addEventListener(
-        'keydown',
-        function (event) {
-
-          if (event.key === 'Escape') {
-            closeReschedule();
-          }
-
-        }
-      );
-
-    }
-  );
 
 </script>
 

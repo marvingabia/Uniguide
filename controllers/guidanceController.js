@@ -1465,55 +1465,57 @@ export const createTimeSlots = async (req, res) => {
 // Delete time slot
 export const deleteTimeSlot = async (req, res) => {
   try {
-    if (!TimeSlot) {
-      req.flash('warning', 'Test mode - Database disabled');
-      return res.redirect('/guidance/time-slots');
-    }
+    const slotId = req.params.id;
 
-    const slot = await TimeSlot.findByPk(req.params.id);
+    // Fetch the slot from Firestore
+    const slots = await FirestoreAdapter.getCollectionData('timeSlots');
+    const slot = slots.find(s => s.id === slotId);
+
     if (!slot) {
       req.flash('error', 'Time slot not found.');
-      return res.redirect('/guidance/time-slots');
+      return res.redirect('/guidance/appointments');
     }
-    
-    // Check if any appointments are using this slot
-    if (Appointment) {
-      const hasAppointments = await Appointment.count({ where: { timeSlotId: slot.id } });
-      if (hasAppointments > 0) {
-        req.flash('error', 'Cannot delete time slot with existing appointments.');
-        return res.redirect('/guidance/time-slots');
-      }
+
+    // Check if any approved appointments are using this slot
+    const allAppointments = await FirestoreAdapter.getCollectionData('appointmentRequests');
+    const linked = allAppointments.filter(a => a.assignedSlotId === slotId && a.status === 'approved');
+    if (linked.length > 0) {
+      req.flash('error', 'Cannot delete a time slot that has approved appointments.');
+      return res.redirect('/guidance/appointments');
     }
-    
-    await slot.destroy();
+
+    await FirestoreAdapter.deleteDocument('timeSlots', slotId);
     req.flash('success', 'Time slot deleted.');
-    res.redirect('/guidance/time-slots');
+    res.redirect('/guidance/appointments');
   } catch (err) {
-    console.error(err);
+    console.error('Delete time slot error:', err.message);
     req.flash('error', 'Failed to delete time slot.');
-    res.redirect('/guidance/time-slots');
+    res.redirect('/guidance/appointments');
   }
 };
 
 // Toggle time slot availability
 export const toggleTimeSlot = async (req, res) => {
   try {
-    if (!TimeSlot) {
-      return res.status(400).json({ error: 'Test mode - Database disabled' });
+    const slotId = req.params.id;
+
+    // Fetch the slot from Firestore
+    const slots = await FirestoreAdapter.getCollectionData('timeSlots');
+    const slot = slots.find(s => s.id === slotId);
+
+    if (!slot) {
+      req.flash('error', 'Time slot not found.');
+      return res.redirect('/guidance/appointments');
     }
 
-    const slot = await TimeSlot.findByPk(req.params.id);
-    if (!slot) {
-      return res.status(404).json({ error: 'Time slot not found' });
-    }
-    
-    await slot.update({ isAvailable: !slot.isAvailable });
-    req.flash('success', `Time slot ${slot.isAvailable ? 'enabled' : 'disabled'}.`);
-    res.redirect('/guidance/time-slots');
+    const newAvailability = !slot.isAvailable;
+    await FirestoreAdapter.updateTimeSlot(slotId, { isAvailable: newAvailability });
+    req.flash('success', `Time slot ${newAvailability ? 'enabled' : 'disabled'}.`);
+    res.redirect('/guidance/appointments');
   } catch (err) {
-    console.error(err);
+    console.error('Toggle time slot error:', err.message);
     req.flash('error', 'Failed to update time slot.');
-    res.redirect('/guidance/time-slots');
+    res.redirect('/guidance/appointments');
   }
 };
 
