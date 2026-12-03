@@ -547,13 +547,7 @@
 
 
                       <td class="text-xs">
-                        {{#if this.counselorName}}
-                          {{this.counselorName}}
-                        {{else if this.counselor}}
-                          {{this.counselor.firstName}} {{this.counselor.lastName}}
-                        {{else}}
-                          Dr. Dionisio E. Briñosa, Ed.D
-                        {{/if}}
+                        Dr. Dionisio E. Briñosa, Ed.D
                       </td>
 
 
