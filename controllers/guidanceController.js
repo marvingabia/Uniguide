@@ -758,7 +758,9 @@ export const manageAppointments = async (req, res) => {
     // Fetch from Firestore
     try {
       appointments = await FirestoreAdapter.getAppointmentRequests({ status: 'pending' }) || [];
-      console.log(`📅 Guidance appointments: Found ${appointments.length} pending appointment requests`);
+      const approvedAppts = await FirestoreAdapter.getAppointmentRequests({ status: 'approved' }) || [];
+      appointments = [...appointments, ...approvedAppts];
+      console.log(`📅 Guidance appointments: Found ${appointments.length} pending+approved appointment requests`);
 
       // Enrich each appointment with student name (use stored name first, fallback to lookup)
       appointments = await Promise.all(appointments.map(async (appt) => {

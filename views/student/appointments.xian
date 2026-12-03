@@ -93,6 +93,11 @@
                   <p class="text-yellow-800 text-xs font-semibold">⏳ No available slots found at this time</p>
                   <p class="text-yellow-700 text-xs mt-1">🤖 Our smart system will auto-assign a slot once the guidance counselor adds availability. You'll be notified immediately.</p>
                 </div>
+                <form action="/student/appointments/{{id}}/cancel" method="POST" style="margin-top:8px;" onsubmit="return confirm('Cancel this appointment request?')">
+                  <button type="submit" style="background:#fee2e2;color:#dc2626;border:1px solid #fca5a5;padding:5px 14px;border-radius:8px;font-size:.75rem;font-weight:600;cursor:pointer;">
+                    ✕ Cancel Request
+                  </button>
+                </form>
                 {{else if (eq status 'done')}}
                 <div class="mt-2 p-3 rounded-lg bg-gray-50 border border-gray-200">
                   <p class="text-gray-700 text-xs">✓ Completed on {{formatDate date}}</p>

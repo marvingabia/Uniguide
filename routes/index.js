@@ -84,6 +84,7 @@ router.get('/student/notifications',            requireRole('student'), student.
 router.get('/student/announcements',            requireRole('student'), student.viewAnnouncements);
 router.get('/student/appointments',             requireRole('student'), student.showAppointmentForm);
 router.post('/student/appointments',            requireRole('student'), student.bookAppointment);
+router.post('/student/appointments/:id/cancel', requireRole('student'), student.cancelAppointment);
 router.get('/student/profile',                  requireRole('student'), student.showProfile);
 router.post('/student/profile',                 requireRole('student'), uploadAvatar.single('profileImage'), student.updateProfile);
 

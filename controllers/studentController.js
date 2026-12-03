@@ -664,3 +664,33 @@ export const deleteApplication = async (req, res) => {
   }
 };
 
+
+// Cancel own appointment (pending only)
+export const cancelAppointment = async (req, res) => {
+  try {
+    const all = await FirestoreAdapter.getCollectionData('appointmentRequests');
+    const appt = all.find(a => a.id === req.params.id);
+
+    if (!appt || appt.userId !== req.session.user.id) {
+      req.flash('error', 'Appointment not found.');
+      return res.redirect('/student/appointments');
+    }
+
+    if (appt.status !== 'pending') {
+      req.flash('error', 'Only pending appointments can be cancelled.');
+      return res.redirect('/student/appointments');
+    }
+
+    await FirestoreAdapter.updateAppointmentRequest(req.params.id, {
+      status: 'cancelled',
+      cancelReason: 'Cancelled by student'
+    });
+
+    req.flash('success', 'Appointment cancelled.');
+    res.redirect('/student/appointments');
+  } catch (err) {
+    console.error('Cancel appointment error:', err.message);
+    req.flash('error', 'Failed to cancel appointment.');
+    res.redirect('/student/appointments');
+  }
+};

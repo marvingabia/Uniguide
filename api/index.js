@@ -16,6 +16,7 @@ import * as authController from '../controllers/authController.js';
 import * as student from '../controllers/studentController.js';
 import * as cashier from '../controllers/cashierController.js';
 import * as guidance from '../controllers/guidanceController.js';
+import { savePushSubscription, deletePushSubscription } from '../utils/pushNotifications.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -721,6 +722,7 @@ app.get('/student/notifications', requireRole('student'), student.viewNotificati
 app.get('/student/announcements', requireRole('student'), student.viewAnnouncements);
 app.get('/student/appointments', requireRole('student'), student.showAppointmentForm);
 app.post('/student/appointments', requireRole('student'), student.bookAppointment);
+app.post('/student/appointments/:id/cancel', requireRole('student'), student.cancelAppointment);
 app.get('/student/profile', requireRole('student'), student.showProfile);
 app.post('/student/profile', requireRole('student'), uploadAvatar.single('profileImage'), student.updateProfile);
 
@@ -779,6 +781,44 @@ app.get('/guidance/profiling', requireRole('guidance','cashier'), guidance.stude
 app.get('/guidance/profiling/student/:id', requireRole('guidance','cashier'), guidance.viewStudentProfile);
 app.post('/guidance/profiling/student/:id', requireRole('guidance','cashier'), guidance.updateStudentProfile);
 app.post('/guidance/profiling/student/:id/session', requireRole('guidance','cashier'), guidance.addCounselingSession);
+
+// ================================================================
+// PUSH NOTIFICATIONS & NOTIFICATION API
+// ================================================================
+
+app.post('/push/subscribe', async (req, res) => {
+  if (!req.session?.user) return res.status(401).json({ error: 'Unauthorized' });
+  try {
+    const { subscription } = req.body;
+    if (!subscription) return res.status(400).json({ error: 'No subscription' });
+    await savePushSubscription(req.session.user.id, subscription);
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('Push subscribe error:', err.message);
+    res.status(500).json({ error: 'Failed to save subscription' });
+  }
+});
+
+app.post('/push/unsubscribe', async (req, res) => {
+  if (!req.session?.user) return res.status(401).json({ error: 'Unauthorized' });
+  try {
+    await deletePushSubscription(req.session.user.id);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to remove subscription' });
+  }
+});
+
+app.get('/api/notifications/unread-count', async (req, res) => {
+  if (!req.session?.user) return res.status(401).json({ count: 0 });
+  try {
+    const notifications = await FirestoreAdapter.getUserNotifications(req.session.user.id);
+    const count = notifications.filter(n => !n.isRead).length;
+    res.json({ count });
+  } catch (err) {
+    res.json({ count: 0 });
+  }
+});
 
 // ================================================================
 // DEBUG: Log all requests before 404
