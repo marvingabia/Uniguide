@@ -1,7 +1,6 @@
 import express from 'express';
 import multer from 'multer';
-import passport from '../config/passport.js';
-import * as auth     from '../controllers/authController.js';
+import passport from '../config/passport.js';import * as auth     from '../controllers/authController.js';
 import * as student  from '../controllers/studentController.js';
 import * as cashier  from '../controllers/cashierController.js';
 import * as guidance from '../controllers/guidanceController.js';
@@ -9,7 +8,6 @@ import { requireRole } from '../middleware/auth.js';
 import { savePushSubscription, deletePushSubscription } from '../utils/pushNotifications.js';
 import { FirestoreAdapter } from '../models/firestore-adapter.js';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const router = express.Router();
 
 // ── Multer storage ──────────────────────────────────────────────
@@ -40,6 +38,16 @@ router.post('/logout',   auth.logout);
 
 // ── Health Check ────────────────────────────────────────────────
 router.get('/health', (req, res) => res.json({ status: 'ok', timestamp: new Date() }));
+
+// ── Fallback for old disk-based upload paths (Vercel has no /uploads/ disk) ──
+// Returns a transparent 1x1 PNG so broken <img> tags don't cause 500 errors
+const TRANSPARENT_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64'
+);
+router.get('/uploads/avatars/:file',  (req, res) => res.set('Content-Type','image/png').send(TRANSPARENT_PNG));
+router.get('/uploads/payments/:file', (req, res) => res.set('Content-Type','image/png').send(TRANSPARENT_PNG));
+router.get('/uploads/receipts/:file', (req, res) => res.set('Content-Type','image/png').send(TRANSPARENT_PNG));
 
 // ── Google OAuth ─────────────────────────────────────────────────
 console.log('🔐 Registering Google OAuth routes...');

@@ -620,13 +620,27 @@ export const updateProfile = async (req, res) => {
     );
 
     if (req.file) {
+      // Convert uploaded file to base64 data URI (Vercel-safe, no disk write needed)
       updates.avatar = fileToDataUri(req.file);
+      // Clear the old disk-based path fields so they don't cause 500 errors
+      updates.profileImage = null;
+    } else {
+      // If no new file uploaded, clear any stale disk path that breaks Vercel
+      const currentUser = await FirestoreAdapter.findUserById(req.session.user.id).catch(() => null);
+      const oldAvatar = currentUser?.avatar || currentUser?.profileImage || '';
+      if (oldAvatar && oldAvatar.startsWith('/uploads/')) {
+        // Remove the broken disk path so the UI falls back to initials
+        updates.avatar = null;
+        updates.profileImage = null;
+      }
     }
 
     await FirestoreAdapter.updateUser(req.session.user.id, updates);
 
     Object.assign(req.session.user, updates);
     if (req.file) req.session.user.avatar = updates.avatar;
+    // Clear stale disk paths from session too
+    if (updates.profileImage === null) req.session.user.profileImage = null;
 
     req.flash('success', 'Profile updated!');
     res.redirect('/student/profile');
