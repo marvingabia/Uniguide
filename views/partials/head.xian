@@ -16,6 +16,12 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="/pwa-install.js" defer></script>
 
+  <!-- Push Notifications -->
+  <script>
+    window.VAPID_PUBLIC_KEY = '{{vapidPublicKey}}';
+  </script>
+  <script src="/push-notifications.js" defer></script>
+
   <style>
     * {
       box-sizing: border-box;

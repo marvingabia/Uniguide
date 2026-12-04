@@ -356,6 +356,17 @@
       {{/if}}
     </a>
 
+    <!-- ENABLE PUSH NOTIFICATIONS -->
+    <button
+      type="button"
+      id="enablePushBtn"
+      class="sidebar-link"
+      style="border:none;cursor:pointer;background:transparent;width:100%;text-align:left;"
+      onclick="UniGuidePush.subscribe().then(ok => { if(ok){ document.getElementById('enablePushBtn').style.display='none'; } })">
+      <span>🔕</span>
+      <span id="pushBtnLabel">Enable Notifications</span>
+    </button>
+
     <!-- MY PROFILE -->
     <a
       href="/student/profile"
@@ -573,6 +584,18 @@ document.addEventListener(
   function() {
 
     updateStudentSidebarButton();
+
+    // Hide push button if already subscribed
+    const pushBtn = document.getElementById('enablePushBtn');
+    if (pushBtn) {
+      if (
+        window.Notification &&
+        Notification.permission === 'granted' &&
+        localStorage.getItem('pushSubscribed') === 'true'
+      ) {
+        pushBtn.style.display = 'none';
+      }
+    }
 
 
     const sidebar =

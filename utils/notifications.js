@@ -1,11 +1,15 @@
 import { FirestoreAdapter } from '../models/firestore-adapter.js';
 
+/**
+ * Create a notification in Firestore.
+ * Push notification is automatically fired by FirestoreAdapter.createNotification.
+ */
 export const createNotification = async (userId, message, type = 'info', link = null) => {
   try {
     await FirestoreAdapter.createNotification({
       userId,
       type,
-      title: type === 'success' ? '✅ ' : type === 'warning' ? '⚠️ ' : type === 'error' ? '❌ ' : 'ℹ️ ',
+      title: type === 'success' ? '✅ UniGuide' : type === 'warning' ? '⚠️ UniGuide' : type === 'error' ? '❌ UniGuide' : 'ℹ️ UniGuide',
       message,
       link,
       isRead: false,
@@ -17,14 +21,16 @@ export const createNotification = async (userId, message, type = 'info', link = 
   }
 };
 
+/**
+ * Notify all users with a specific role.
+ */
 export const notifyAllRole = async (role, message, type = 'info', link = null) => {
   try {
-    // Get all users with the specified role
     const allUsers = await FirestoreAdapter.getAllUsers();
     const roleUsers = allUsers.filter(u => u.role === role);
-    
+
     console.log(`📢 Notifying ${roleUsers.length} ${role} users: ${message.substring(0, 50)}...`);
-    
+
     for (const user of roleUsers) {
       await createNotification(user.id, message, type, link);
     }

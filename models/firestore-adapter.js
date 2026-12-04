@@ -313,6 +313,22 @@ export class FirestoreAdapter {
       };
       
       await newNotifRef.set(notificationWithTimestamps);
+
+      // Fire push notification to the user's browser (non-blocking)
+      // Import dynamically to avoid circular dependency
+      import('../utils/pushNotifications.js').then(({ sendPushToUser }) => {
+        sendPushToUser(notificationData.userId, {
+          title: notificationData.title || 'UniGuide — New Notification',
+          body: notificationData.message || 'You have a new notification.',
+          icon: '/uploads/ug-logo.png',
+          badge: '/uploads/ug-logo.png',
+          url: notificationData.link || notificationData.applicationId
+            ? (notificationData.link || '/')
+            : '/',
+          tag: `notif-${notificationData.userId}`
+        }).catch(() => {});
+      }).catch(() => {});
+
       return { id: newNotifRef.id, ...notificationData };
     } catch (error) {
       console.error('Error creating notification:', error);

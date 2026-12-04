@@ -116,6 +116,17 @@
       {{/if}}
     </a>
 
+    <!-- ENABLE PUSH NOTIFICATIONS -->
+    <button
+      type="button"
+      id="enablePushBtn"
+      class="sidebar-link"
+      style="border:none;cursor:pointer;background:transparent;width:100%;text-align:left;"
+      onclick="UniGuidePush.subscribe().then(ok => { if(ok){ document.getElementById('enablePushBtn').style.display='none'; } })">
+      <span>🔕</span>
+      <span>Enable Notifications</span>
+    </button>
+
   </nav>
 
   <!-- User -->
