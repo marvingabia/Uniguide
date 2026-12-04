@@ -311,14 +311,20 @@ const CALLBACK_URL = process.env.NODE_ENV === 'production'
   ? 'https://www.marvingabia.online/auth/google/callback'
   : 'http://localhost:3000/auth/google/callback';
 
+// Strip ALL whitespace/newlines from credentials (Vercel CLI adds \r\n)
+const GOOGLE_CLIENT_ID     = (process.env.GOOGLE_CLIENT_ID     || '').replace(/\s/g, '');
+const GOOGLE_CLIENT_SECRET = (process.env.GOOGLE_CLIENT_SECRET || '').replace(/\s/g, '');
+
 console.log('🔗 OAuth Callback URL:', CALLBACK_URL);
+console.log('🔑 Client ID prefix:', GOOGLE_CLIENT_ID.substring(0, 25));
+console.log('🔑 Client ID length:', GOOGLE_CLIENT_ID.length, '(expected 72)');
 
 passport.use(
   new GoogleStrategy(
     {
-      clientID: (process.env.GOOGLE_CLIENT_ID || '').trim(),
-      clientSecret: (process.env.GOOGLE_CLIENT_SECRET || '').trim(),
-      callbackURL: CALLBACK_URL
+      clientID:     GOOGLE_CLIENT_ID,
+      clientSecret: GOOGLE_CLIENT_SECRET,
+      callbackURL:  CALLBACK_URL
     },
     async (accessToken, refreshToken, profile, done) => {
       console.log('🔐 GOOGLE STRATEGY EXECUTING');
@@ -465,8 +471,9 @@ app.post('/register', authController.register);     // register form posts here
 app.get('/auth/google/debug', (req, res) => {
   res.json({
     callbackUrl: CALLBACK_URL,
-    clientIdSet: !!(process.env.GOOGLE_CLIENT_ID || '').trim(),
-    clientIdPrefix: ((process.env.GOOGLE_CLIENT_ID || '').trim()).substring(0, 20) + '...',
+    clientIdSet: !!GOOGLE_CLIENT_ID,
+    clientIdLength: GOOGLE_CLIENT_ID.length,
+    clientIdPrefix: GOOGLE_CLIENT_ID.substring(0, 25) + '...',
     nodeEnv: process.env.NODE_ENV,
     host: req.get('host')
   });
