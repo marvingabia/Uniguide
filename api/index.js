@@ -74,7 +74,7 @@ app.use(
     maxAge: 1000 * 60 * 60 * 8,  // 8 hours
     httpOnly: true,
     secure: true,
-    sameSite: 'none',  // Required for cross-origin OAuth redirects
+    sameSite: 'lax',  // Back to lax — session is now set on same-origin /auth/google/complete
     path: '/'
   })
 );
@@ -286,6 +286,10 @@ app.engine('xian', (filePath, options, callback) => {
   }
 });
 
+// In-memory OAuth token store for cross-origin session handoff
+// Token is set by /auth/google/callback, consumed by /auth/google/complete
+const oauthTokens = new Map();
+
 // ================================================================
 // PASSPORT CONFIGURATION
 // ================================================================
@@ -484,6 +488,25 @@ app.get('/auth/google', passport.authenticate('google', {
   prompt: 'select_account'
 }));
 
+// Same-origin session completion endpoint
+// Called after OAuth callback to set session cookie on a same-origin request
+app.get('/auth/google/complete', (req, res) => {
+  const { token } = req.query;
+  if (!token) return res.redirect('/login?error=no_token');
+
+  const data = oauthTokens.get(token);
+  oauthTokens.delete(token); // Single use
+
+  if (!data || Date.now() > data.expires) {
+    return res.redirect('/login?error=token_expired');
+  }
+
+  // Set session on this same-origin request — cookie will persist correctly
+  req.session.user = data.user;
+  console.log('✅ OAuth session completed for:', data.user.email);
+  return res.redirect(data.redirectPath);
+});
+
 // Google OAuth callback - handle both real OAuth and test requests
 app.all('/auth/google/callback', (req, res, next) => {
   try {
@@ -547,20 +570,14 @@ app.all('/auth/google/callback', (req, res, next) => {
 
         console.log('✅ Redirecting to:', redirectPath);
 
-        // Use meta-refresh redirect to ensure cookie-session is written
-        // before navigating — fixes Vercel serverless cross-origin session issue
-        return res.send(`<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <meta http-equiv="refresh" content="0;url=${redirectPath}">
-  <title>Signing in...</title>
-</head>
-<body>
-  <p>Signing in, please wait...</p>
-  <script>window.location.replace("${redirectPath}");</script>
-</body>
-</html>`);
+        // Use a temporary token approach:
+        // Store user data in a short-lived in-memory token, redirect to a 
+        // same-origin completion endpoint that sets the session properly.
+        // This avoids the cross-origin cookie issue with Vercel serverless.
+        const token = Math.random().toString(36).slice(2) + Date.now().toString(36);
+        oauthTokens.set(token, { user: req.session.user, redirectPath, expires: Date.now() + 30000 });
+        
+        return res.redirect(`/auth/google/complete?token=${token}`);
       } catch (authErr) {
         console.error('❌ ERROR IN PASSPORT CALLBACK:', authErr.message);
         res.status(500).send('Passport callback error: ' + authErr.message);
