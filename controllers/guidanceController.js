@@ -1178,35 +1178,57 @@ export const viewStudentProfile = async (req, res) => {
   try {
     const { notifications, unreadNotifCount } = await getSidebarNotifs(req.session.user.id);
     
-    // Get student from their applications (to get their details)
+    // Get student user record from Firestore (has avatar, contact info, etc.)
+    const userRecord = await FirestoreAdapter.findUserById(req.params.id).catch(() => null);
+
+    // Get student's applications
     const applications = await FirestoreAdapter.getAllApplications();
-    
-    // Find the student by their application ID (req.params.id is the student user ID)
     const studentApps = applications.filter(app => app.userId === req.params.id);
     
-    if (studentApps.length === 0) {
+    // Get counseling sessions from Firestore
+    let sessions = [];
+    try {
+      sessions = await FirestoreAdapter.getCounselingSessionsByUser(req.params.id);
+    } catch (e) {
+      console.error('Error fetching sessions:', e.message);
+    }
+
+    // Build student object — prefer user record data, fall back to application data
+    const appData = studentApps[0] || {};
+    const student = {
+      id:               req.params.id,
+      firstName:        userRecord?.firstName  || appData.givenName  || '',
+      lastName:         userRecord?.lastName   || appData.surname    || '',
+      email:            userRecord?.email      || appData.email      || '',
+      studentId:        userRecord?.studentId  || appData.studentId  || '',
+      course:           userRecord?.course     || appData.course     || '',
+      yearLevel:        userRecord?.yearLevel  || appData.yearLevel  || '',
+      section:          userRecord?.section    || appData.section    || '',
+      contactNo:        userRecord?.contactNo  || userRecord?.contactNumber || appData.contactNumber || '',
+      enrollmentStatus: userRecord?.enrollmentStatus || appData.enrollmentStatus || '',
+      // Profile picture — stored as base64 data URI in users collection
+      avatar:           userRecord?.avatar     || userRecord?.profileImage || null,
+      // Extra profile fields
+      birthdate:        userRecord?.birthdate  || '',
+      address:          userRecord?.address    || '',
+      guardianName:     userRecord?.guardianName    || '',
+      guardianContact:  userRecord?.guardianContact || '',
+      emergencyContact: userRecord?.emergencyContact || '',
+      previousSchool:   userRecord?.previousSchool  || '',
+      scholarshipInfo:  userRecord?.scholarshipInfo || '',
+      applications: studentApps
+    };
+
+    if (!userRecord && studentApps.length === 0) {
       req.flash('error', 'Student not found.');
       return res.redirect('/guidance/profiling');
     }
-    
-    // Get first application to get student details
-    const studentData = studentApps[0];
-    
+
     res.render('guidance/student-profile', {
-      title: `${studentData.surname} ${studentData.givenName} — Student Profile`,
+      title: `${student.firstName} ${student.lastName} — Student Profile`,
       user: req.session.user,
-      student: {
-        id: req.params.id,
-        firstName: studentData.givenName,
-        lastName: studentData.surname,
-        email: studentData.email || '',
-        studentId: studentData.studentId || '',
-        course: studentData.course || '',
-        yearLevel: studentData.yearLevel || '',
-        section: studentData.section || '',
-        contactNo: studentData.contactNumber || '',
-        enrollmentStatus: studentData.enrollmentStatus || ''
-      },
+      student,
+      sessions,
       applications: studentApps,
       notifications, unreadNotifCount
     });
@@ -1226,37 +1248,30 @@ export const viewStudentProfile = async (req, res) => {
 
 // Update student profile
 export const updateStudentProfile = async (req, res) => {
-  try {
-    if (!User || !StudentProfile) {
-      return res.status(400).json({ error: 'Test mode - Database disabled' });
-    }
-
-    const { 
+  try {    const { 
       birthdate, address, guardianName, guardianContact, emergencyContact,
       previousSchool, scholarshipInfo, behavioralNotes, caseType, riskLevel, remarks
     } = req.body;
     
-    const student = await User.findByPk(req.params.id);
-    if (!student || student.role !== 'student') {
-      return res.status(404).json({ error: 'Student not found' });
-    }
-    
-    let profile = await StudentProfile.findOne({ where: { userId: student.id } });
-    
-    const data = {
-      userId: student.id,
-      birthdate, address, guardianName, guardianContact, emergencyContact,
-      previousSchool, scholarshipInfo, behavioralNotes, caseType, riskLevel, remarks
-    };
-    
-    if (profile) {
-      await profile.update(data);
-    } else {
-      profile = await StudentProfile.create(data);
-    }
+    // Use Firestore to update student profile data
+    const updates = {};
+    if (birthdate)        updates.birthdate        = birthdate;
+    if (address)          updates.address          = address;
+    if (guardianName)     updates.guardianName     = guardianName;
+    if (guardianContact)  updates.guardianContact  = guardianContact;
+    if (emergencyContact) updates.emergencyContact = emergencyContact;
+    if (previousSchool)   updates.previousSchool   = previousSchool;
+    if (scholarshipInfo)  updates.scholarshipInfo  = scholarshipInfo;
+    if (behavioralNotes)  updates.behavioralNotes  = behavioralNotes;
+    if (caseType)         updates.caseType         = caseType;
+    if (riskLevel)        updates.riskLevel        = riskLevel;
+    if (remarks)          updates.remarks          = remarks;
+
+    // Save to Firestore users collection
+    await FirestoreAdapter.updateUser(req.params.id, updates);
     
     req.flash('success', 'Student profile updated successfully.');
-    res.redirect(`/guidance/profiling/student/${student.id}`);
+    res.redirect(`/guidance/profiling/student/${req.params.id}`);
   } catch (error) {
     console.error('Update student profile error:', error.message);
     req.flash('error', 'An error occurred. Please try again.');
@@ -1266,48 +1281,28 @@ export const updateStudentProfile = async (req, res) => {
 
 // Add counseling session
 export const addCounselingSession = async (req, res) => {
-  try {
-    if (!User || !CounselingSession || !StudentProfile) {
-      return res.status(400).json({ error: 'Test mode - Database disabled' });
-    }
-
-    const { sessionDate, duration, sessionType, topic, notes, actionPlan, followUpDate, status } = req.body;
+  try {    const { sessionDate, duration, sessionType, topic, notes, actionPlan, followUpDate, status } = req.body;
     
-    const student = await User.findByPk(req.params.id);
-    if (!student || student.role !== 'student') {
-      return res.status(404).json({ error: 'Student not found' });
-    }
-    
-    await CounselingSession.create({
-      userId: student.id,
+    // Save counseling session to Firestore
+    await FirestoreAdapter.createCounselingSession({
+      studentId: req.params.id,
       counselorId: req.session.user.id,
-      sessionDate: sessionDate || new Date(),
+      counselor: {
+        firstName: req.session.user.firstName,
+        lastName: req.session.user.lastName
+      },
+      sessionDate: sessionDate || new Date().toISOString(),
       duration: duration || null,
       sessionType: sessionType || 'individual',
-      topic, notes, actionPlan,
+      topic: topic || '',
+      notes: notes || '',
+      actionPlan: actionPlan || '',
       followUpDate: followUpDate || null,
       status: status || 'completed'
     });
-    
-    // Update profile session count and last session
-    let profile = await StudentProfile.findOne({ where: { userId: student.id } });
-    if (profile) {
-      await profile.update({
-        totalSessions: profile.totalSessions + 1,
-        lastSessionDate: sessionDate || new Date(),
-        lastSessionNotes: notes
-      });
-    } else {
-      await StudentProfile.create({
-        userId: student.id,
-        totalSessions: 1,
-        lastSessionDate: sessionDate || new Date(),
-        lastSessionNotes: notes
-      });
-    }
-    
+
     req.flash('success', 'Counseling session recorded.');
-    res.redirect(`/guidance/profiling/student/${student.id}`);
+    res.redirect(`/guidance/profiling/student/${req.params.id}`);
   } catch (error) {
     console.error('Add counseling session error:', error.message);
     req.flash('error', 'An error occurred. Please try again.');

@@ -29,7 +29,7 @@
               <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
                 <div>
                   <label class="block text-xs font-medium text-gray-700 mb-1">Birthdate</label>
-                  <input type="date" name="birthdate" value="{{#if student.profile.birthdate}}{{student.profile.birthdate}}{{else}}{{student.birthdate}}{{/if}}" class="input">
+                  <input type="date" name="birthdate" value="{{student.birthdate}}" class="input">
                 </div>
                 <div>
                   <label class="block text-xs font-medium text-gray-700 mb-1">Contact Number</label>
@@ -38,30 +38,30 @@
               </div>
               <div class="mb-3">
                 <label class="block text-xs font-medium text-gray-700 mb-1">Address</label>
-                <textarea name="address" rows="2" class="input">{{#if student.profile.address}}{{student.profile.address}}{{else}}{{student.address}}{{/if}}</textarea>
+                <textarea name="address" rows="2" class="input">{{student.address}}</textarea>
               </div>
               <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
                 <div>
                   <label class="block text-xs font-medium text-gray-700 mb-1">Guardian Name</label>
-                  <input type="text" name="guardianName" value="{{#if student.profile.guardianName}}{{student.profile.guardianName}}{{else}}{{student.guardianName}}{{/if}}" class="input">
+                  <input type="text" name="guardianName" value="{{student.guardianName}}" class="input">
                 </div>
                 <div>
                   <label class="block text-xs font-medium text-gray-700 mb-1">Guardian Contact</label>
-                  <input type="text" name="guardianContact" value="{{#if student.profile.guardianContact}}{{student.profile.guardianContact}}{{else}}{{student.guardianContact}}{{/if}}" class="input">
+                  <input type="text" name="guardianContact" value="{{student.guardianContact}}" class="input">
                 </div>
               </div>
               <div class="mb-3">
                 <label class="block text-xs font-medium text-gray-700 mb-1">Emergency Contact</label>
-                <input type="text" name="emergencyContact" value="{{#if student.profile.emergencyContact}}{{student.profile.emergencyContact}}{{else}}{{student.emergencyContact}}{{/if}}" class="input">
+                <input type="text" name="emergencyContact" value="{{student.emergencyContact}}" class="input">
               </div>
               <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
                 <div>
                   <label class="block text-xs font-medium text-gray-700 mb-1">Previous School</label>
-                  <input type="text" name="previousSchool" value="{{#if student.profile.previousSchool}}{{student.profile.previousSchool}}{{else}}{{student.previousSchool}}{{/if}}" class="input">
+                  <input type="text" name="previousSchool" value="{{student.previousSchool}}" class="input">
                 </div>
                 <div>
                   <label class="block text-xs font-medium text-gray-700 mb-1">Scholarship Info</label>
-                  <input type="text" name="scholarshipInfo" value="{{#if student.profile.scholarshipInfo}}{{student.profile.scholarshipInfo}}{{else}}{{student.scholarshipInfo}}{{/if}}" class="input">
+                  <input type="text" name="scholarshipInfo" value="{{student.scholarshipInfo}}" class="input">
                 </div>
               </div>
               
@@ -70,31 +70,31 @@
                 <div>
                   <label class="block text-xs font-medium text-gray-700 mb-1">Case Type</label>
                   <select name="caseType" class="input">
-                    <option value="none" {{#if (eq student.profile.caseType 'none')}}selected{{/if}}>None</option>
-                    <option value="academic" {{#if (eq student.profile.caseType 'academic')}}selected{{/if}}>Academic</option>
-                    <option value="behavioral" {{#if (eq student.profile.caseType 'behavioral')}}selected{{/if}}>Behavioral</option>
-                    <option value="personal" {{#if (eq student.profile.caseType 'personal')}}selected{{/if}}>Personal</option>
-                    <option value="family" {{#if (eq student.profile.caseType 'family')}}selected{{/if}}>Family Issues</option>
-                    <option value="health" {{#if (eq student.profile.caseType 'health')}}selected{{/if}}>Health</option>
-                    <option value="other" {{#if (eq student.profile.caseType 'other')}}selected{{/if}}>Other</option>
+                    <option value="none" {{#if (eq student.caseType 'none')}}selected{{/if}}>None</option>
+                    <option value="academic" {{#if (eq student.caseType 'academic')}}selected{{/if}}>Academic</option>
+                    <option value="behavioral" {{#if (eq student.caseType 'behavioral')}}selected{{/if}}>Behavioral</option>
+                    <option value="personal" {{#if (eq student.caseType 'personal')}}selected{{/if}}>Personal</option>
+                    <option value="family" {{#if (eq student.caseType 'family')}}selected{{/if}}>Family Issues</option>
+                    <option value="health" {{#if (eq student.caseType 'health')}}selected{{/if}}>Health</option>
+                    <option value="other" {{#if (eq student.caseType 'other')}}selected{{/if}}>Other</option>
                   </select>
                 </div>
                 <div>
                   <label class="block text-xs font-medium text-gray-700 mb-1">Risk Level</label>
                   <select name="riskLevel" class="input">
-                    <option value="low" {{#if (eq student.profile.riskLevel 'low')}}selected{{/if}}>Low</option>
-                    <option value="moderate" {{#if (eq student.profile.riskLevel 'moderate')}}selected{{/if}}>Moderate</option>
-                    <option value="high" {{#if (eq student.profile.riskLevel 'high')}}selected{{/if}}>High</option>
+                    <option value="low" {{#if (eq student.riskLevel 'low')}}selected{{/if}}>Low</option>
+                    <option value="moderate" {{#if (eq student.riskLevel 'moderate')}}selected{{/if}}>Moderate</option>
+                    <option value="high" {{#if (eq student.riskLevel 'high')}}selected{{/if}}>High</option>
                   </select>
                 </div>
               </div>
               <div class="mb-3">
                 <label class="block text-xs font-medium text-gray-700 mb-1">Behavioral Notes</label>
-                <textarea name="behavioralNotes" rows="3" class="input">{{student.profile.behavioralNotes}}</textarea>
+                <textarea name="behavioralNotes" rows="3" class="input">{{student.behavioralNotes}}</textarea>
               </div>
               <div class="mb-3">
                 <label class="block text-xs font-medium text-gray-700 mb-1">Remarks</label>
-                <textarea name="remarks" rows="2" class="input">{{student.profile.remarks}}</textarea>
+                <textarea name="remarks" rows="2" class="input">{{student.remarks}}</textarea>
               </div>
               <button type="submit" class="btn-green">💾 Save Profile</button>
             </form>
