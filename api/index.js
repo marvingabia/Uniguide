@@ -491,20 +491,47 @@ app.get('/auth/google', passport.authenticate('google', {
 // Same-origin session completion endpoint
 // Called after OAuth callback to set session cookie on a same-origin request
 app.get('/auth/google/complete', (req, res) => {
-  const { token } = req.query;
-  if (!token) return res.redirect('/login?error=no_token');
+  const { d, token } = req.query;
 
-  const data = oauthTokens.get(token);
-  oauthTokens.delete(token); // Single use
+  // ── New path: base64url payload passed as ?d= ─────────────────
+  if (d) {
+    try {
+      const data = JSON.parse(Buffer.from(d, 'base64url').toString('utf8'));
 
-  if (!data || Date.now() > data.expires) {
-    return res.redirect('/login?error=token_expired');
+      if (!data || !data.u || !data.r) {
+        console.error('❌ /auth/google/complete: invalid payload');
+        return res.redirect('/login?error=invalid_payload');
+      }
+
+      if (Date.now() - data.t > 5 * 60 * 1000) { // 5-min expiry
+        console.error('❌ /auth/google/complete: payload expired');
+        return res.redirect('/login?error=token_expired');
+      }
+
+      req.session.user = data.u;
+      console.log('✅ OAuth session completed for:', data.u.email);
+      return res.redirect(data.r);
+    } catch (e) {
+      console.error('❌ /auth/google/complete decode error:', e.message);
+      return res.redirect('/login?error=decode_error');
+    }
   }
 
-  // Set session on this same-origin request — cookie will persist correctly
-  req.session.user = data.user;
-  console.log('✅ OAuth session completed for:', data.user.email);
-  return res.redirect(data.redirectPath);
+  // ── Legacy path: token from in-memory oauthTokens map ────────
+  if (token) {
+    const data = oauthTokens.get(token);
+    oauthTokens.delete(token);
+
+    if (!data || Date.now() > data.expires) {
+      return res.redirect('/login?error=token_expired');
+    }
+
+    req.session.user = data.user;
+    console.log('✅ OAuth session completed (legacy token) for:', data.user.email);
+    return res.redirect(data.redirectPath);
+  }
+
+  return res.redirect('/login?error=no_token');
 });
 
 // Google OAuth callback - handle both real OAuth and test requests
@@ -570,14 +597,15 @@ app.all('/auth/google/callback', (req, res, next) => {
 
         console.log('✅ Redirecting to:', redirectPath);
 
-        // Use a temporary token approach:
-        // Store user data in a short-lived in-memory token, redirect to a 
-        // same-origin completion endpoint that sets the session properly.
-        // This avoids the cross-origin cookie issue with Vercel serverless.
-        const token = Math.random().toString(36).slice(2) + Date.now().toString(36);
-        oauthTokens.set(token, { user: req.session.user, redirectPath, expires: Date.now() + 30000 });
-        
-        return res.redirect(`/auth/google/complete?token=${token}`);
+        // Encode user data in URL to pass across the serverless boundary.
+        // /auth/google/complete reads this, sets the session, then redirects to dashboard.
+        const payload = Buffer.from(JSON.stringify({
+          u: req.session.user,
+          r: redirectPath,
+          t: Date.now()
+        })).toString('base64url');
+
+        return res.redirect(`/auth/google/complete?d=${payload}`);
       } catch (authErr) {
         console.error('❌ ERROR IN PASSPORT CALLBACK:', authErr.message);
         res.status(500).send('Passport callback error: ' + authErr.message);
