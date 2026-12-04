@@ -608,7 +608,7 @@ export const updateProfile = async (req, res) => {
   try {
     const { firstName, lastName, contactNo, course, yearLevel, section, studentId, bio,
       birthdate, address, emergencyContact, guardianName, guardianContact,
-      previousSchool, scholarshipInfo } = req.body;
+      previousSchool, scholarshipInfo, avatarBase64 } = req.body;
 
     const raw = { firstName, lastName, contactNo, course, yearLevel, section, studentId, bio,
       birthdate, address, emergencyContact, guardianName, guardianContact,
@@ -619,27 +619,27 @@ export const updateProfile = async (req, res) => {
       Object.entries(raw).filter(([, v]) => v !== undefined && v !== null)
     );
 
-    if (req.file) {
-      // Convert uploaded file to base64 data URI (Vercel-safe, no disk write needed)
+    if (avatarBase64 && avatarBase64.startsWith('data:image')) {
+      // Client-side compressed base64 (canvas resize → JPEG ~30-60KB)
+      updates.avatar = avatarBase64;
+      updates.profileImage = null; // clear old disk path
+    } else if (req.file) {
+      // Fallback: raw file upload → convert to base64 (may be large if >700KB)
       updates.avatar = fileToDataUri(req.file);
-      // Clear the old disk-based path fields so they don't cause 500 errors
       updates.profileImage = null;
     } else {
-      // If no new file uploaded, clear any stale disk path that breaks Vercel
+      // No new photo — clear any stale disk path that breaks Vercel
       const currentUser = await FirestoreAdapter.findUserById(req.session.user.id).catch(() => null);
       const oldAvatar = currentUser?.avatar || currentUser?.profileImage || '';
       if (oldAvatar && oldAvatar.startsWith('/uploads/')) {
-        // Remove the broken disk path so the UI falls back to initials
         updates.avatar = null;
         updates.profileImage = null;
       }
     }
-
     await FirestoreAdapter.updateUser(req.session.user.id, updates);
 
     Object.assign(req.session.user, updates);
-    if (req.file) req.session.user.avatar = updates.avatar;
-    // Clear stale disk paths from session too
+    if (updates.avatar) req.session.user.avatar = updates.avatar;
     if (updates.profileImage === null) req.session.user.profileImage = null;
 
     req.flash('success', 'Profile updated!');

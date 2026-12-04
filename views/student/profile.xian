@@ -156,27 +156,63 @@
 </div>
 
 <script>
+// Compress image using canvas before uploading
+// Resizes to max 300x300, JPEG quality 0.7 → ~30-60KB (well under Firestore 1MB limit)
 function previewAvatar(event) {
   const file = event.target.files[0];
   if (!file) return;
+
+  const MAX_SIZE = 300; // max width/height in pixels
+  const QUALITY  = 0.75;
+
   const reader = new FileReader();
   reader.onload = function(e) {
-    const preview = document.getElementById('avatarPreview');
-    if (preview.tagName === 'IMG') {
-      preview.src = e.target.result;
-    } else {
-      // replace the div initials placeholder with an img
-      const img = document.createElement('img');
-      img.id = 'avatarPreview';
-      img.src = e.target.result;
-      img.className = 'w-24 h-24 rounded-full object-cover border-4 border-green-200 shadow';
-      img.alt = 'Profile Photo';
-      preview.replaceWith(img);
-    }
+    const img = new Image();
+    img.onload = function() {
+      // Calculate new dimensions keeping aspect ratio
+      let w = img.width, h = img.height;
+      if (w > h) { if (w > MAX_SIZE) { h = Math.round(h * MAX_SIZE / w); w = MAX_SIZE; } }
+      else        { if (h > MAX_SIZE) { w = Math.round(w * MAX_SIZE / h); h = MAX_SIZE; } }
+
+      // Draw to canvas and compress
+      const canvas = document.createElement('canvas');
+      canvas.width  = w;
+      canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      const compressed = canvas.toDataURL('image/jpeg', QUALITY);
+
+      // Update the preview
+      const preview = document.getElementById('avatarPreview');
+      if (preview.tagName === 'IMG') {
+        preview.src = compressed;
+      } else {
+        const newImg = document.createElement('img');
+        newImg.id        = 'avatarPreview';
+        newImg.src       = compressed;
+        newImg.className = 'w-24 h-24 rounded-full object-cover border-4 border-green-200 shadow';
+        newImg.alt       = 'Profile Photo';
+        preview.replaceWith(newImg);
+      }
+
+      // Replace the file input with the compressed base64 via a hidden input
+      // so the form submits the compressed data URI instead of the raw file
+      let hidden = document.getElementById('avatarBase64');
+      if (!hidden) {
+        hidden = document.createElement('input');
+        hidden.type = 'hidden';
+        hidden.name = 'avatarBase64';
+        hidden.id   = 'avatarBase64';
+        document.querySelector('form').appendChild(hidden);
+      }
+      hidden.value = compressed;
+
+      // Clear the file input so multer doesn't try to process the raw file
+      event.target.value = '';
+    };
+    img.src = e.target.result;
   };
   reader.readAsDataURL(file);
 }
 </script>
 </body></html>
-
 
