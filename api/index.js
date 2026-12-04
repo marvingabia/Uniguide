@@ -597,15 +597,34 @@ app.all('/auth/google/callback', (req, res, next) => {
 
         console.log('✅ Redirecting to:', redirectPath);
 
-        // Encode user data in URL to pass across the serverless boundary.
-        // /auth/google/complete reads this, sets the session, then redirects to dashboard.
-        const payload = Buffer.from(JSON.stringify({
-          u: req.session.user,
-          r: redirectPath,
-          t: Date.now()
-        })).toString('base64url');
-
-        return res.redirect(`/auth/google/complete?d=${payload}`);
+        // Set the cookie and respond with an HTML page that
+        // navigates the browser to the dashboard via client-side JS.
+        // This avoids the cross-origin cookie loss from HTTP 302 redirects
+        // when sameSite=lax blocks cookies on cross-origin Location responses.
+        return res.send(`<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Signing you in…</title>
+  <meta http-equiv="refresh" content="0;url=${redirectPath}">
+  <style>
+    body{font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#f0fdf4;}
+    .box{text-align:center;color:#1b5e38;}
+    .spinner{width:40px;height:40px;border:4px solid #bbf7d0;border-top-color:#1b5e38;border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 16px;}
+    @keyframes spin{to{transform:rotate(360deg)}}
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div class="spinner"></div>
+    <p>Signing you in…</p>
+  </div>
+  <script>
+    // Use replace so back button doesn't return here
+    window.location.replace(${JSON.stringify(redirectPath)});
+  </script>
+</body>
+</html>`);
       } catch (authErr) {
         console.error('❌ ERROR IN PASSPORT CALLBACK:', authErr.message);
         res.status(500).send('Passport callback error: ' + authErr.message);
