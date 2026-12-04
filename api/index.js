@@ -733,7 +733,7 @@ app.get('/student/appointments', requireRole('student'), student.showAppointment
 app.post('/student/appointments', requireRole('student'), student.bookAppointment);
 app.post('/student/appointments/:id/cancel', requireRole('student'), student.cancelAppointment);
 app.get('/student/profile', requireRole('student'), student.showProfile);
-app.post('/student/profile', requireRole('student'), uploadAvatar.single('profileImage'), student.updateProfile);
+app.post('/student/profile', requireRole('student'), student.updateProfile);
 
 // ================================================================
 // CASHIER ROUTES

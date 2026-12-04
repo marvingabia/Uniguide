@@ -21,7 +21,9 @@
     <div class="px-6 py-5 max-w-3xl">
       {{> flash}}
 
-      <form action="/student/profile" method="POST" enctype="multipart/form-data">
+      <form action="/student/profile" method="POST" id="profileForm">
+        <!-- Hidden input holds the compressed base64 avatar -->
+        <input type="hidden" name="avatarBase64" id="avatarBase64" value="">
 
         <!-- Profile Photo Card -->
         <div class="card mb-5 flex items-center gap-6">
@@ -37,7 +39,7 @@
                 {{profileUser.firstName.[0]}}
               </div>
             {{/if}}
-            <label for="profileImage"
+            <label for="profileImagePicker"
                    class="absolute bottom-0 right-0 w-7 h-7 bg-green-600 rounded-full flex items-center justify-center cursor-pointer shadow hover:bg-green-700 transition-colors"
                    title="Change photo">
               <svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -46,7 +48,8 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
               </svg>
             </label>
-            <input type="file" id="profileImage" name="profileImage" accept="image/*" class="hidden" onchange="previewAvatar(event)">
+            <!-- File picker is OUTSIDE the form so it doesn't affect form encoding -->
+            <input type="file" id="profileImagePicker" accept="image/*" class="hidden" onchange="previewAvatar(event)">
           </div>
           <div>
             <p class="text-slate-800 font-bold text-lg">{{profileUser.firstName}} {{profileUser.lastName}}</p>
@@ -156,32 +159,30 @@
 </div>
 
 <script>
-// Compress image using canvas before uploading
-// Resizes to max 300x300, JPEG quality 0.7 → ~30-60KB (well under Firestore 1MB limit)
 function previewAvatar(event) {
   const file = event.target.files[0];
   if (!file) return;
 
-  const MAX_SIZE = 300; // max width/height in pixels
+  const MAX_SIZE = 300;
   const QUALITY  = 0.75;
 
   const reader = new FileReader();
   reader.onload = function(e) {
     const img = new Image();
     img.onload = function() {
-      // Calculate new dimensions keeping aspect ratio
+      // Resize keeping aspect ratio
       let w = img.width, h = img.height;
       if (w > h) { if (w > MAX_SIZE) { h = Math.round(h * MAX_SIZE / w); w = MAX_SIZE; } }
       else        { if (h > MAX_SIZE) { w = Math.round(w * MAX_SIZE / h); h = MAX_SIZE; } }
 
-      // Draw to canvas and compress
+      // Compress on canvas
       const canvas = document.createElement('canvas');
       canvas.width  = w;
       canvas.height = h;
       canvas.getContext('2d').drawImage(img, 0, 0, w, h);
       const compressed = canvas.toDataURL('image/jpeg', QUALITY);
 
-      // Update the preview
+      // Update preview
       const preview = document.getElementById('avatarPreview');
       if (preview.tagName === 'IMG') {
         preview.src = compressed;
@@ -194,20 +195,8 @@ function previewAvatar(event) {
         preview.replaceWith(newImg);
       }
 
-      // Replace the file input with the compressed base64 via a hidden input
-      // so the form submits the compressed data URI instead of the raw file
-      let hidden = document.getElementById('avatarBase64');
-      if (!hidden) {
-        hidden = document.createElement('input');
-        hidden.type = 'hidden';
-        hidden.name = 'avatarBase64';
-        hidden.id   = 'avatarBase64';
-        document.querySelector('form').appendChild(hidden);
-      }
-      hidden.value = compressed;
-
-      // Clear the file input so multer doesn't try to process the raw file
-      event.target.value = '';
+      // Write base64 into the hidden input inside the form
+      document.getElementById('avatarBase64').value = compressed;
     };
     img.src = e.target.result;
   };
