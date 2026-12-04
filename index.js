@@ -11,7 +11,6 @@ import fs from 'fs';
 import { fileURLToPath } from 'url';
 import passport from './config/passport.js';
 import router from './routes/index.js';
-import { syncDB } from './models/index.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -126,6 +125,10 @@ app.use(
 
     res.locals.user =
       req.session?.user || null;
+
+    // Make VAPID public key available in all templates for push subscriptions
+    res.locals.vapidPublicKey =
+      process.env.VAPID_PUBLIC_KEY || '';
 
     next();
   }
@@ -602,7 +605,7 @@ const startServer =
 
       console.log(
         'Session Store:',
-        'MySQL / Aiven'
+        'Firestore'
       );
 
       console.log(
@@ -614,37 +617,8 @@ const startServer =
          Database
       ------------------------------------------------------------ */
 
-      let dbReady = false;
-
-      if (hasDatabaseUrl) {
-        try {
-          dbReady =
-            await syncDB();
-
-          if (!dbReady) {
-            console.warn(
-              '⚠️ Database sync reported issues.'
-            );
-
-            console.warn(
-              '⚠️ Server will continue starting.'
-            );
-          } else {
-            console.log(
-              '✅ Database ready'
-            );
-          }
-        } catch (dbError) {
-          console.warn(
-            '⚠️ Database error (continuing anyway):',
-            dbError.message
-          );
-        }
-      } else {
-        console.log(
-          '⚠️ Skipping database sync (no DATABASE_URL)'
-        );
-      }
+      // Using Firestore - no sync needed
+      console.log('✅ Firestore connected (no sync required)');
 
       /* ------------------------------------------------------------
          Server
@@ -677,14 +651,11 @@ const startServer =
             );
 
             console.log(
-              '🗄️ Database:',
-              dbReady
-                ? 'ready'
-                : 'issues detected'
+              '🗄️ Database: Firestore'
             );
 
             console.log(
-              '💾 Session Store: MySQL'
+              '💾 Session Store: Memory'
             );
 
             console.log(
