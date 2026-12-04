@@ -42,17 +42,14 @@ const requireRole = (...roles) => {
 };
 
 // ================================================================
-// MULTER STORAGE
+// MULTER STORAGE — Memory only (Vercel disk is read-only)
+// Files are converted to base64 and stored in Firestore
 // ================================================================
 
-const storage = (folder) => multer.diskStorage({
-  destination: (req, file, cb) => cb(null, path.join(__dirname, `../public/uploads/${folder}`)),
-  filename: (req, file, cb) => cb(null, `${folder}-${Date.now()}${path.extname(file.originalname)}`)
-});
-
-const uploadPayment = multer({ storage: storage('payments'), limits: { fileSize: 5 * 1024 * 1024 } });
-const uploadReceipt = multer({ storage: storage('receipts'), limits: { fileSize: 5 * 1024 * 1024 } });
-const uploadAvatar = multer({ storage: storage('avatars'), limits: { fileSize: 3 * 1024 * 1024 } });
+const memoryStorage = multer.memoryStorage();
+const uploadPayment = multer({ storage: memoryStorage, limits: { fileSize: 5 * 1024 * 1024 } });
+const uploadReceipt = multer({ storage: memoryStorage, limits: { fileSize: 5 * 1024 * 1024 } });
+const uploadAvatar  = multer({ storage: memoryStorage, limits: { fileSize: 3 * 1024 * 1024 } });
 
 // ================================================================
 // BASIC CONFIG
@@ -407,6 +404,18 @@ app.get('/register', (req, res) => {
 app.get('/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
+
+// ── Fallback for old disk-based upload paths ─────────────────────
+// Vercel serverless has no writable disk. Old avatar/payment paths
+// stored before the base64 migration would cause 500 ENOENT errors.
+// Return a transparent 1x1 PNG so broken <img> tags show nothing instead.
+const TRANSPARENT_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64'
+);
+app.get('/uploads/avatars/:file',  (req, res) => res.set('Content-Type', 'image/png').send(TRANSPARENT_PNG));
+app.get('/uploads/payments/:file', (req, res) => res.set('Content-Type', 'image/png').send(TRANSPARENT_PNG));
+app.get('/uploads/receipts/:file', (req, res) => res.set('Content-Type', 'image/png').send(TRANSPARENT_PNG));
 
 // User count API for sidebar
 app.get('/api/user-count', requireRole('guidance'), async (req, res) => {
