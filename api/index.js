@@ -306,11 +306,8 @@ if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) {
 }
 
 // Determine callback URL:
-// Always use the git-main URL in production (works on any Vercel deployment alias)
-// Fall back to env var or relative path for local dev
-const CALLBACK_URL = process.env.NODE_ENV === 'production'
-  ? 'https://uniguide-git-main-marvingabia5-gmailcoms-projects.vercel.app/auth/google/callback'
-  : (process.env.GOOGLE_CALLBACK_URL || 'http://localhost:3000/auth/google/callback');
+// Always use GOOGLE_CALLBACK_URL env var (set to https://www.marvingabia.online/auth/google/callback)
+const CALLBACK_URL = process.env.GOOGLE_CALLBACK_URL || 'http://localhost:3000/auth/google/callback';
 
 console.log('🔗 OAuth Callback URL:', CALLBACK_URL);
 
@@ -463,8 +460,7 @@ app.post('/auth/register', authController.register);
 app.post('/register', authController.register);     // register form posts here
 app.get('/auth/google', passport.authenticate('google', { 
   scope: ['profile', 'email'], 
-  prompt: 'select_account',
-  callbackURL: 'https://uniguide-git-main-marvingabia5-gmailcoms-projects.vercel.app/auth/google/callback'
+  prompt: 'select_account'
 }));
 
 // Google OAuth callback - handle both real OAuth and test requests
