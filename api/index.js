@@ -74,7 +74,7 @@ app.use(
     maxAge: 1000 * 60 * 60 * 8,  // 8 hours
     httpOnly: true,
     secure: true,
-    sameSite: 'lax',
+    sameSite: 'none',  // Required for cross-origin OAuth redirects
     path: '/'
   })
 );
@@ -546,7 +546,21 @@ app.all('/auth/google/callback', (req, res, next) => {
                            : '/student/dashboard';
 
         console.log('✅ Redirecting to:', redirectPath);
-        res.redirect(redirectPath);
+
+        // Use meta-refresh redirect to ensure cookie-session is written
+        // before navigating — fixes Vercel serverless cross-origin session issue
+        return res.send(`<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="refresh" content="0;url=${redirectPath}">
+  <title>Signing in...</title>
+</head>
+<body>
+  <p>Signing in, please wait...</p>
+  <script>window.location.replace("${redirectPath}");</script>
+</body>
+</html>`);
       } catch (authErr) {
         console.error('❌ ERROR IN PASSPORT CALLBACK:', authErr.message);
         res.status(500).send('Passport callback error: ' + authErr.message);
