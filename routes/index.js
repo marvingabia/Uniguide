@@ -1,7 +1,5 @@
 import express from 'express';
 import multer from 'multer';
-import path from 'path';
-import { fileURLToPath } from 'url';
 import passport from '../config/passport.js';
 import * as auth     from '../controllers/authController.js';
 import * as student  from '../controllers/studentController.js';
@@ -15,13 +13,14 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const router = express.Router();
 
 // ── Multer storage ──────────────────────────────────────────────
-const storage = (folder) => multer.diskStorage({
-  destination: (req, file, cb) => cb(null, path.join(__dirname, `../public/uploads/${folder}`)),
-  filename:    (req, file, cb) => cb(null, `${folder}-${Date.now()}${path.extname(file.originalname)}`)
-});
-const uploadPayment = multer({ storage: storage('payments'), limits: { fileSize: 5 * 1024 * 1024 } });
-const uploadReceipt = multer({ storage: storage('receipts'), limits: { fileSize: 5 * 1024 * 1024 } });
-const uploadAvatar  = multer({ storage: storage('avatars'),  limits: { fileSize: 3 * 1024 * 1024 } });
+// Avatar uses memory storage (buffer → base64 → stored in Firestore)
+// Works on Vercel serverless where disk is read-only
+const memoryStorage = multer.memoryStorage();
+const uploadAvatar  = multer({ storage: memoryStorage, limits: { fileSize: 3 * 1024 * 1024 } });
+
+// Payments & receipts also use memory storage on Vercel
+const uploadPayment = multer({ storage: memoryStorage, limits: { fileSize: 5 * 1024 * 1024 } });
+const uploadReceipt = multer({ storage: memoryStorage, limits: { fileSize: 5 * 1024 * 1024 } });
 
 // ── Public ──────────────────────────────────────────────────────
 router.get('/', (req, res) => {

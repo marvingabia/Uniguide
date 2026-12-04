@@ -1,9 +1,7 @@
-import { Application, Announcement, Notification, Appointment, User, TimeSlot } from '../models/index.js';
 import { FirestoreAdapter } from '../models/firestore-adapter.js';
 import { createNotification, notifyAllRole } from '../utils/notifications.js';
 import { recommendSlot } from '../utils/appointmentML.js';
-import { Op } from 'sequelize';
-import { sequelize } from '../models/db.js';
+import { fileToDataUri } from '../utils/firebaseStorage.js';
 
 // Helper to safely get empty defaults
 const safeRender = (res, template, data) => {
@@ -332,7 +330,7 @@ export const submitPayment = async (req, res) => {
       return res.redirect(`/student/application/${req.params.id}/payment`);
     }
 
-    const screenshot = req.file ? `/uploads/payments/${req.file.filename}` : null;
+    const screenshot = req.file ? fileToDataUri(req.file) : null;
 
     if (!screenshot) {
       req.flash('error', 'Payment screenshot is required');
@@ -622,13 +620,13 @@ export const updateProfile = async (req, res) => {
     );
 
     if (req.file) {
-      updates.profileImage = `/uploads/avatars/${req.file.filename}`;
+      updates.avatar = fileToDataUri(req.file);
     }
 
     await FirestoreAdapter.updateUser(req.session.user.id, updates);
 
     Object.assign(req.session.user, updates);
-    if (req.file) req.session.user.profileImage = updates.profileImage;
+    if (req.file) req.session.user.avatar = updates.avatar;
 
     req.flash('success', 'Profile updated!');
     res.redirect('/student/profile');

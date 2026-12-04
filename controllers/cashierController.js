@@ -1,7 +1,6 @@
-import { Application, User, Notification } from '../models/index.js';
 import { FirestoreAdapter } from '../models/firestore-adapter.js';
 import { createNotification, notifyAllRole } from '../utils/notifications.js';
-import { Op } from 'sequelize';
+import { fileToDataUri } from '../utils/firebaseStorage.js';
 
 // Dashboard
 export const dashboard = async (req, res) => {
@@ -199,7 +198,7 @@ export const verifyAndIssueReceipt = async (req, res) => {
     }
 
     // Default action: Issue receipt
-    const receiptFile = req.file ? `/uploads/receipts/${req.file.filename}` : null;
+    const receiptFile = req.file ? fileToDataUri(req.file) : null;
     const orNum = orNumber && orNumber.trim() ? orNumber.trim() : null;
 
     console.log('📝 Issuing receipt with OR:', orNum);
@@ -244,7 +243,7 @@ export const issueReceipt = async (req, res) => {
       return res.redirect('/cashier/dashboard');
     }
 
-    const receiptFile = req.file ? `/uploads/receipts/${req.file.filename}` : null;
+    const receiptFile = req.file ? fileToDataUri(req.file) : null;
     const orNum = orNumber && orNumber.trim() ? orNumber.trim() : (app.orNumber || null);
 
     console.log('🧾 Issuing receipt for application', req.params.id);
@@ -305,7 +304,7 @@ export const reissueReceipt = async (req, res) => {
 
     const updates = {};
     if (orNumber && orNumber.trim()) updates.orNumber = orNumber.trim();
-    if (req.file) updates.receiptFile = `/uploads/receipts/${req.file.filename}`;
+    if (req.file) updates.receiptFile = fileToDataUri(req.file);
 
     await FirestoreAdapter.updateApplication(req.params.id, updates);
 
