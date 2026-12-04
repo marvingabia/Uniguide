@@ -460,6 +460,18 @@ app.post('/auth/login', authController.login);
 app.post('/login', authController.login);           // login form posts here
 app.post('/auth/register', authController.register);
 app.post('/register', authController.register);     // register form posts here
+
+// Debug: show exactly what callback URL will be sent to Google
+app.get('/auth/google/debug', (req, res) => {
+  res.json({
+    callbackUrl: CALLBACK_URL,
+    clientIdSet: !!(process.env.GOOGLE_CLIENT_ID || '').trim(),
+    clientIdPrefix: ((process.env.GOOGLE_CLIENT_ID || '').trim()).substring(0, 20) + '...',
+    nodeEnv: process.env.NODE_ENV,
+    host: req.get('host')
+  });
+});
+
 app.get('/auth/google', passport.authenticate('google', { 
   scope: ['profile', 'email'], 
   prompt: 'select_account'
