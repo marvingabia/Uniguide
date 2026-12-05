@@ -617,6 +617,7 @@ export const bookAppointment = async (req, res) => {
       for (const gUser of guidanceUsers) {
         await FirestoreAdapter.createNotification({
           userId:  gUser.id,
+          role:    'guidance',
           type:    riskResult?.riskLevel === 'HIGH' ? 'danger' : 'info',
           title:   `📅 New Appointment ${riskTag}`,
           message: assignedDate
@@ -638,6 +639,7 @@ export const bookAppointment = async (req, res) => {
           : '';
         await FirestoreAdapter.createNotification({
           userId: studentId,
+          role:   'student',
           type:   'success',
           title:  '✅ Appointment Scheduled by Smart System',
           message: `🤖 Your appointment was automatically scheduled!\n📅 Date: ${assignedDate}\n⏰ Time: ${assignedTime}\n📌 Purpose: ${finalPurpose}${riskMsg}`,

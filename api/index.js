@@ -138,6 +138,8 @@ app.use((req, res, next) => {
   res.locals.flashError = req.flash('error') || [];
   res.locals.flashWarning = req.flash('warning') || [];
   res.locals.user = req.session?.user || null;
+  // Make VAPID public key available in all templates for push subscriptions
+  res.locals.vapidPublicKey = (process.env.VAPID_PUBLIC_KEY || '').replace(/\s/g, '');
   next();
 });
 

@@ -907,6 +907,7 @@ export const updateAppointment = async (req, res) => {
     if (messages[status]) {
       await FirestoreAdapter.createNotification({
         userId: appt.userId,
+        role:   'student',
         type:   status === 'cancelled' ? 'danger' : 'success',
         title:  'Appointment Update',
         message: messages[status],
