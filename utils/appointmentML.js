@@ -39,19 +39,25 @@ const CLASSES = ['show', 'noshow'];
 function extractFeatures(appt, studentHistory = {}) {
   // ── Purpose category ──────────────────────────────────────────
   const purposeMap = {
-    'Personal Concern':    'sensitive',
-    'Mental Health':       'sensitive',
-    'Family Concern':      'sensitive',
-    'Counseling':          'sensitive',
-    'Academic Concern':    'academic',
-    'Academic':            'academic',
-    'Career Counseling':   'academic',
-    'Good Moral Pickup':   'document',
-    'OJT':                 'document',
-    'Scholarship':         'document',
-    'Employment':          'document',
-    'Document Submission': 'document',
-    'Consultation':        'general',
+    // HIGH sensitivity — personal/emotional topics, highest cancel risk
+    'Personal Concern':     'sensitive',
+    'Mental Health':        'sensitive',
+    'Family Concern':       'sensitive',
+    'Counseling':           'sensitive',
+    'Counseling Session':   'sensitive',
+    'Crisis Intervention':  'sensitive',
+
+    // MODERATE — academic but needs preparation, moderate cancel risk
+    'Academic Concern':     'academic',
+    'Academic':             'academic',
+    'Career Counseling':    'academic',
+    'Scholarship Concern':  'academic',
+    'Behavioral Concern':   'academic',
+
+    // LOW — general consultation, lowest cancel risk
+    'Consultation':         'general',
+    'General Inquiry':      'general',
+    'Other':                'general',
   };
   const purposeCategory = purposeMap[appt.purpose] ||
     (appt.purpose?.toLowerCase().includes('counsel') ? 'sensitive' :
@@ -253,18 +259,30 @@ class NaiveBayesClassifier {
 // ─────────────────────────────────────────────────────────────────────────────
 
 const PURPOSE_PREFERENCES = {
+  // ── HIGH RISK category (sensitive) ─ afternoon, private, long
+  // Cancel risk HIGH: emotional topics = student may back out last minute
   'Personal Concern':     { preferAfternoon: true,  needsPrivacy: true,  duration: 60 },
   'Mental Health':        { preferAfternoon: true,  needsPrivacy: true,  duration: 60 },
   'Family Concern':       { preferAfternoon: true,  needsPrivacy: true,  duration: 60 },
+  'Counseling':           { preferAfternoon: true,  needsPrivacy: true,  duration: 60 },
+  'Counseling Session':   { preferAfternoon: true,  needsPrivacy: true,  duration: 60 },
+  'Crisis Intervention':  { preferAfternoon: true,  needsPrivacy: true,  duration: 60 },
+
+  // ── MODERATE RISK category (academic) ─ morning, structured, medium
+  // Cancel risk MODERATE: academic concerns may resolve before the appointment
   'Academic Concern':     { preferMorning: true,    needsPrivacy: false, duration: 30 },
   'Academic':             { preferMorning: true,    needsPrivacy: false, duration: 30 },
-  'Good Moral Pickup':    { preferMorning: true,    needsPrivacy: false, duration: 15 },
-  'OJT':                  { preferMorning: true,    needsPrivacy: false, duration: 15 },
-  'Scholarship':          { preferMorning: true,    needsPrivacy: false, duration: 15 },
-  'Employment':           { preferMorning: true,    needsPrivacy: false, duration: 15 },
-  'Document Submission':  { preferMorning: true,    needsPrivacy: false, duration: 15 },
-  'Counseling':           { preferAfternoon: true,  needsPrivacy: true,  duration: 60 },
-  'Career Counseling':    { preferAfternoon: true,  needsPrivacy: false, duration: 45 },
+  'Career Counseling':    { preferMorning: true,    needsPrivacy: false, duration: 45 },
+  'Scholarship Concern':  { preferMorning: true,    needsPrivacy: false, duration: 30 },
+  'Behavioral Concern':   { preferAfternoon: true,  needsPrivacy: true,  duration: 45 },
+
+  // ── LOW RISK category (general) ─ flexible, short
+  // Cancel risk LOW: general inquiries, students almost always show up
+  'Consultation':         { preferMorning: false,   needsPrivacy: false, duration: 20 },
+  'General Inquiry':      { preferMorning: true,    needsPrivacy: false, duration: 20 },
+  'Other':                { preferMorning: false,   needsPrivacy: false, duration: 20 },
+
+  // Default fallback
   'default':              { preferMorning: false,   needsPrivacy: false, duration: 30 },
 };
 

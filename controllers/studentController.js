@@ -504,14 +504,14 @@ export const showAppointmentForm = async (req, res) => {
 // Book appointment
 export const bookAppointment = async (req, res) => {
   try {
-    const { purpose, notes, otherPurpose } = req.body;
+    const { purpose, notes } = req.body;
 
-    if (!purpose || purpose === 'Select purpose') {
-      req.flash('error', 'Please select a purpose');
+    if (!purpose || purpose.trim().length < 2) {
+      req.flash('error', 'Please enter a purpose for your appointment');
       return res.redirect('/student/appointments');
     }
 
-    const finalPurpose = purpose === 'Other' && otherPurpose ? otherPurpose : purpose;
+    const finalPurpose = purpose.trim();
     const studentId    = req.session.user.id;
 
     // ── Step 1: Build student cancel history ─────────────────────────────
