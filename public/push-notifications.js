@@ -439,15 +439,15 @@
       await subscribeToPush();
     }
 
-    // Start polling for notification updates
-    startPolling(30000);
+    // Start polling for notification updates — every 15 seconds
+    startPolling(15000);
 
     // Pause polling when tab is hidden, resume when visible
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         stopPolling();
       } else {
-        startPolling(30000);
+        startPolling(15000);
       }
     });
   });

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'uniguide-v2';
+const CACHE_NAME = 'uniguide-v3';
 const OFFLINE_URL = '/offline.html';
 
 const ASSETS_TO_CACHE = [
@@ -133,6 +133,21 @@ self.addEventListener('push', (event) => {
 
   event.waitUntil(
     self.registration.showNotification(data.title, options)
+      .then(() => {
+        // ── Update the app icon badge count ──────────────────────
+        // This is what shows the red number on the app icon (like Messenger)
+        return fetch('/api/notifications/unread-count', { credentials: 'include' })
+          .then(r => r.ok ? r.json() : { count: 0 })
+          .then(d => {
+            const count = d.count || 1;
+            if ('setAppBadge' in self.registration) {
+              return self.registration.setAppBadge(count);
+            } else if ('setAppBadge' in navigator) {
+              return navigator.setAppBadge(count);
+            }
+          })
+          .catch(() => {});
+      })
   );
 });
 
