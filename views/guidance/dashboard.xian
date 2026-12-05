@@ -65,6 +65,94 @@
 
       </div>
 
+      <!-- ================================================================
+           🤖 ML HIGH RISK APPOINTMENTS ALERT SECTION
+      ================================================================= -->
+      {{#if highRiskAppointments.length}}
+      <div class="mt-5" style="border:2px solid #fca5a5;border-radius:14px;overflow:hidden;">
+
+        <!-- Header -->
+        <div style="background:linear-gradient(135deg,#7f1d1d,#991b1b);padding:14px 18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span style="font-size:1.4rem;">🚨</span>
+            <div>
+              <p style="color:#fff;font-weight:700;font-size:.95rem;margin:0;">ML Alert — High Cancellation Risk</p>
+              <p style="color:#fca5a5;font-size:.72rem;margin:0;">
+                🤖 Naive Bayes detected {{highRiskAppointments.length}} appointment(s) likely to be cancelled — follow up recommended
+              </p>
+            </div>
+          </div>
+          <a href="/guidance/appointments" style="background:#fff;color:#991b1b;padding:5px 14px;border-radius:8px;font-size:.75rem;font-weight:700;text-decoration:none;">
+            View All Appointments →
+          </a>
+        </div>
+
+        <!-- Risk Cards -->
+        <div style="background:#fff7f7;padding:14px 16px;display:flex;flex-direction:column;gap:10px;">
+          {{#each highRiskAppointments}}
+          <div style="background:#fff;border:1.5px solid #fecaca;border-radius:10px;padding:12px 16px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+
+            <!-- Student info -->
+            <div style="flex:1;min-width:180px;">
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap;">
+                <span style="background:#fee2e2;color:#b91c1c;padding:2px 10px;border-radius:999px;font-size:.68rem;font-weight:700;">
+                  🔴 {{mul this.mlProbNoShow 100}}% Cancel Risk
+                </span>
+                <span style="background:#f1f5f9;color:#475569;padding:2px 8px;border-radius:999px;font-size:.68rem;">
+                  {{this.purpose}}
+                </span>
+              </div>
+              <p style="font-size:.82rem;font-weight:700;color:#1e293b;margin:0 0 2px;">
+                {{this.firstName}} {{this.lastName}}
+              </p>
+              <p style="font-size:.72rem;color:#64748b;margin:0;">
+                {{this.email}}
+              </p>
+              {{#if this.assignedDate}}
+              <p style="font-size:.72rem;color:#dc2626;font-weight:600;margin:4px 0 0;">
+                📅 Scheduled: {{formatDate this.assignedDate}} {{this.assignedTime}}
+              </p>
+              {{else}}
+              <p style="font-size:.72rem;color:#f97316;font-weight:600;margin:4px 0 0;">
+                ⏳ No slot assigned yet
+              </p>
+              {{/if}}
+            </div>
+
+            <!-- Actions -->
+            <div style="display:flex;flex-direction:column;gap:6px;min-width:130px;">
+              {{#if (eq this.status 'approved')}}
+                <form action="/guidance/appointments/{{this.id}}/update" method="POST">
+                  <input type="hidden" name="status" value="done">
+                  <button type="submit" style="width:100%;background:#dcfce7;color:#166534;border:1.5px solid #bbf7d0;padding:5px 12px;border-radius:7px;font-size:.72rem;font-weight:700;cursor:pointer;">
+                    ✓ Mark Done
+                  </button>
+                </form>
+              {{/if}}
+              <form action="/guidance/appointments/{{this.id}}/update" method="POST" onsubmit="return confirm('Cancel this high-risk appointment?')">
+                <input type="hidden" name="status" value="cancelled">
+                <input type="hidden" name="cancelReason" value="Cancelled by guidance counselor after ML risk review">
+                <button type="submit" style="width:100%;background:#fee2e2;color:#dc2626;border:1.5px solid #fca5a5;padding:5px 12px;border-radius:7px;font-size:.72rem;font-weight:700;cursor:pointer;">
+                  ✕ Cancel Appt
+                </button>
+              </form>
+            </div>
+
+          </div>
+          {{/each}}
+        </div>
+
+        <!-- Footer note -->
+        <div style="background:#fff1f2;padding:10px 18px;border-top:1px solid #fecaca;">
+          <p style="font-size:.7rem;color:#9f1239;margin:0;">
+            💡 <strong>What to do:</strong> Contact these students to confirm attendance. If they cancel, the system will automatically reassign their slot to the next student on the waitlist.
+          </p>
+        </div>
+
+      </div>
+      {{/if}}
+      <!-- END ML HIGH RISK SECTION -->
+
     </div>
   </div>
 </div>

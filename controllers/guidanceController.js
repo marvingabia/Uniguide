@@ -70,12 +70,29 @@ export const dashboard = async (req, res) => {
       console.error('Error fetching appointments:', e.message);
     }
 
+    // ── ML: Fetch HIGH RISK appointments for the alert section ──────────
+    let highRiskAppointments = [];
+    try {
+      const activeAppts = await Promise.all([
+        FirestoreAdapter.getAppointmentRequests({ status: 'pending'  }).catch(() => []),
+        FirestoreAdapter.getAppointmentRequests({ status: 'approved' }).catch(() => []),
+      ]);
+      const allActive = [...activeAppts[0], ...activeAppts[1]];
+      highRiskAppointments = allActive
+        .filter(a => a.mlRiskLevel === 'HIGH')
+        .slice(0, 10); // cap at 10 for dashboard
+      console.log(`🔴 ML High Risk appointments: ${highRiskAppointments.length}`);
+    } catch (e) {
+      console.error('Error fetching high risk appointments:', e.message);
+    }
+
     const { notifications, unreadNotifCount } = await getSidebarNotifs(req.session.user.id);
 
     res.render('guidance/dashboard', {
       title: 'Guidance Home— UniGuide',
       user: req.session.user,
       toProcess, approved, released, announcements, appointments,
+      highRiskAppointments,
       notifications, unreadNotifCount,
       totalApps, pendingCount, verifiedCount, claimedCount, readyCount, releasedCount,
       testMode: false
@@ -87,6 +104,7 @@ export const dashboard = async (req, res) => {
       title: 'Guidance Home— UniGuide',
       user: req.session.user,
       toProcess: [], approved: [], released: [], announcements: [], appointments: [],
+      highRiskAppointments: [],
       notifications, unreadNotifCount,
       totalApps: 0, pendingCount: 0, verifiedCount: 0, claimedCount: 0, readyCount: 0, releasedCount: 0,
       testMode: false
