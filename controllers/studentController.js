@@ -1,6 +1,6 @@
 import { FirestoreAdapter } from '../models/firestore-adapter.js';
 import { createNotification, notifyAllRole } from '../utils/notifications.js';
-import { recommendSlot } from '../utils/appointmentML.js';
+import { recommendSlot, recommendSlotWithRisk, trainModel, predictNoShow, isModelStale } from '../utils/appointmentML.js';
 import { fileToDataUri } from '../utils/firebaseStorage.js';
 
 // Helper to safely get empty defaults
@@ -458,25 +458,45 @@ export const showAppointmentForm = async (req, res) => {
   try {
     // Fetch student's appointment requests from Firestore
     let myAppointments = [];
+    let studentRisk    = null;
+
     try {
-      myAppointments = await FirestoreAdapter.getAppointmentRequests({ 
-        userId: req.session.user.id 
+      myAppointments = await FirestoreAdapter.getAppointmentRequests({
+        userId: req.session.user.id
       });
     } catch (e) {
       console.error('Error fetching appointments:', e.message);
     }
 
+    // ── Compute student's historical cancel rate for the risk preview ──
+    try {
+      const finished  = myAppointments.filter(a => ['done','cancelled','approved'].includes(a.status));
+      const cancelled = myAppointments.filter(a => a.status === 'cancelled');
+      const cancelRate = finished.length > 0 ? cancelled.length / finished.length : 0;
+      const history    = { cancelRate, total: finished.length };
+
+      // Draft prediction (purpose-agnostic) using a neutral Counseling purpose
+      const draft = { purpose: 'Counseling', userId: req.session.user.id, createdAt: new Date().toISOString() };
+      studentRisk = predictNoShow(draft, history);
+      studentRisk.cancelRate    = Math.round(cancelRate * 100);
+      studentRisk.totalHistory  = finished.length;
+    } catch (riskErr) {
+      console.error('⚠️ Risk preview error (non-critical):', riskErr.message);
+    }
+
     safeRender(res, 'student/appointments', {
-      title: 'Request Appointment — Uniguide',
-      user: req.session.user,
-      myAppointments
+      title:         'Request Appointment — Uniguide',
+      user:          req.session.user,
+      myAppointments,
+      studentRisk,
     });
   } catch (error) {
     console.error('Appointment form error:', error.message);
     safeRender(res, 'student/appointments', {
-      title: 'Request Appointment — Uniguide',
-      user: req.session.user,
-      myAppointments: []
+      title:         'Request Appointment — Uniguide',
+      user:          req.session.user,
+      myAppointments: [],
+      studentRisk:    null,
     });
   }
 };
@@ -492,92 +512,153 @@ export const bookAppointment = async (req, res) => {
     }
 
     const finalPurpose = purpose === 'Other' && otherPurpose ? otherPurpose : purpose;
+    const studentId    = req.session.user.id;
 
-    // ── 🤖 ML: Fetch available slots and run recommendation ──────
-    let mlResult = null;
-    let assignedDate = null;
-    let assignedTime = null;
-    let assignedSlotId = null;
+    // ── Step 1: Build student cancel history ─────────────────────────────
+    let studentHistory = { cancelRate: 0, total: 0 };
+    try {
+      const allMyAppts = await FirestoreAdapter.getAppointmentRequests({ userId: studentId });
+      const finished   = allMyAppts.filter(a => a.status === 'done' || a.status === 'cancelled' || a.status === 'approved');
+      const cancelled  = allMyAppts.filter(a => a.status === 'cancelled');
+      studentHistory = {
+        total:      finished.length,
+        cancelled:  cancelled.length,
+        cancelRate: finished.length > 0 ? cancelled.length / finished.length : 0,
+      };
+    } catch (histErr) {
+      console.error('⚠️ Could not fetch student history:', histErr.message);
+    }
+
+    // ── Step 2: Train/retrain ML model if stale ───────────────────────────
+    try {
+      if (isModelStale()) {
+        const doneCancelled = await Promise.all([
+          FirestoreAdapter.getAppointmentRequests({ status: 'done'      }).catch(() => []),
+          FirestoreAdapter.getAppointmentRequests({ status: 'cancelled' }).catch(() => []),
+          FirestoreAdapter.getAppointmentRequests({ status: 'approved'  }).catch(() => []),
+        ]);
+        trainModel([...doneCancelled[0], ...doneCancelled[1], ...doneCancelled[2]]);
+      }
+    } catch (trainErr) {
+      console.error('⚠️ ML train error (non-critical):', trainErr.message);
+    }
+
+    // ── Step 3: ML combined risk + slot recommendation ────────────────────
+    let mlResult    = null;
+    let riskResult  = null;
+    let strategy    = 'none';
+    let assignedDate      = null;
+    let assignedTime      = null;
+    let assignedSlotId    = null;
 
     try {
-      const availableSlots = await FirestoreAdapter.getTimeSlots({ isAvailable: true });
-      const existingBookings = await FirestoreAdapter.getAppointmentRequests({ status: 'approved' });
+      const availableSlots  = await FirestoreAdapter.getTimeSlots({ isAvailable: true }).catch(() => []);
+      const existingBookings = await FirestoreAdapter.getAppointmentRequests({ status: 'approved' }).catch(() => []);
 
-      if (availableSlots && availableSlots.length > 0) {
-        mlResult = recommendSlot(
+      if (availableSlots.length > 0) {
+        const combined = recommendSlotWithRisk(
           finalPurpose,
           req.session.user,
+          studentHistory,
           availableSlots,
           existingBookings
         );
+        mlResult   = combined.slotResult;
+        riskResult = combined.riskResult;
+        strategy   = combined.strategy;
 
         if (mlResult?.recommended) {
           assignedDate   = mlResult.recommended.date;
           assignedTime   = mlResult.recommended.time || mlResult.recommended.timeSlot;
           assignedSlotId = mlResult.recommended.id;
-          console.log(`🤖 ML auto-assigned: ${assignedDate} ${assignedTime}`);
+          console.log(`🤖 ML [${strategy}] risk=${riskResult.riskLevel} → auto-assigned: ${assignedDate} ${assignedTime}`);
         }
       }
     } catch (mlErr) {
       console.error('⚠️ ML recommendation failed (non-critical):', mlErr.message);
     }
 
-    // ── Create appointment request ───────────────────────────────
+    // ── Step 4: Save appointment request ─────────────────────────────────
+    // Status = 'approved' if ML found a slot, else 'pending'
     const status = assignedDate ? 'approved' : 'pending';
 
     const appointmentRequest = await FirestoreAdapter.createAppointmentRequest({
-      userId:    req.session.user.id,
-      firstName: req.session.user.firstName,
-      lastName:  req.session.user.lastName,
-      email:     req.session.user.email,
-      purpose:   finalPurpose,
-      notes:     notes || '',
+      userId:         studentId,
+      firstName:      req.session.user.firstName,
+      lastName:       req.session.user.lastName,
+      email:          req.session.user.email,
+      purpose:        finalPurpose,
+      notes:          notes || '',
       status,
-      // ML-assigned fields
-      date:          assignedDate || null,
-      timeSlot:      assignedTime || null,
-      assignedSlotId: assignedSlotId || null,
-      mlAssigned:    !!assignedDate,
-      mlReason:      mlResult?.reason || null,
-      mlConfidence:  mlResult?.confidence || null,
-      createdAt:     new Date().toISOString()
+      // ML-assigned scheduling fields
+      date:            assignedDate   || null,
+      assignedDate:    assignedDate   || null,
+      timeSlot:        assignedTime   || null,
+      assignedTime:    assignedTime   || null,
+      assignedSlotId:  assignedSlotId || null,
+      mlAssigned:      !!assignedDate,
+      mlReason:        mlResult?.reason      || null,
+      mlConfidence:    mlResult?.confidence  || null,
+      // ML risk fields — stored for guidance counselor to see
+      mlRiskLevel:     riskResult?.riskLevel  || 'MODERATE',
+      mlRiskLabel:     riskResult?.riskLabel  || '🟡 Insufficient Data',
+      mlRiskColor:     riskResult?.riskColor  || 'yellow',
+      mlProbNoShow:    riskResult?.probNoShow  ?? 0.5,
+      mlProbShow:      riskResult?.probShow    ?? 0.5,
+      mlStrategy:      strategy,
+      createdAt:       new Date().toISOString(),
     });
 
-    // ── Notify guidance ──────────────────────────────────────────
-    const guidanceUser = await FirestoreAdapter.findUserByEmail('guidance@minsu.edu.ph').catch(() => null);
-    const guidanceId   = guidanceUser?.id || 'guidance@minsu.edu.ph';
+    // ── Step 5: Notify guidance counselor ────────────────────────────────
+    try {
+      const guidanceUsers = await FirestoreAdapter.getAllUsers({ role: 'guidance' }).catch(() => []);
+      const riskTag = riskResult ? `[${riskResult.riskLevel} RISK]` : '';
 
-    await FirestoreAdapter.createNotification({
-      userId: guidanceId,
-      type:   'info',
-      title:  '📅 New Appointment Request',
-      message: assignedDate
-        ? `${req.session.user.firstName} ${req.session.user.lastName} requested ${finalPurpose}. 🤖 ML auto-assigned: ${assignedDate} at ${assignedTime}`
-        : `${req.session.user.firstName} ${req.session.user.lastName} requested a counselling appointment for: ${finalPurpose}. No available slots found — please assign manually.`,
-      appointmentId: appointmentRequest.id,
-      isRead: false
-    });
+      for (const gUser of guidanceUsers) {
+        await FirestoreAdapter.createNotification({
+          userId:  gUser.id,
+          type:    riskResult?.riskLevel === 'HIGH' ? 'danger' : 'info',
+          title:   `📅 New Appointment ${riskTag}`,
+          message: assignedDate
+            ? `${req.session.user.firstName} ${req.session.user.lastName} → ${finalPurpose}. 🤖 ML scheduled: ${assignedDate} at ${assignedTime} (${riskResult?.riskLabel || ''})`
+            : `${req.session.user.firstName} ${req.session.user.lastName} → ${finalPurpose}. No slots available — please assign manually. ${riskResult ? `Risk: ${riskResult.riskLabel}` : ''}`,
+          appointmentId: appointmentRequest.id,
+          isRead:  false,
+        });
+      }
+    } catch (notifErr) {
+      console.error('⚠️ Guidance notification error:', notifErr.message);
+    }
 
-    // ── Notify student if ML auto-assigned ───────────────────────
-    if (assignedDate) {
-      await FirestoreAdapter.createNotification({
-        userId: req.session.user.id,
-        type:   'success',
-        title:  '✅ Appointment Scheduled',
-        message: `🤖 Your appointment has been automatically scheduled!\n📅 Date: ${assignedDate}\n⏰ Time: ${assignedTime}\n📌 Purpose: ${finalPurpose}\n\n${mlResult?.reason || ''}`,
-        appointmentId: appointmentRequest.id,
-        isRead: false
-      });
-
-      req.flash('success', `✅ Appointment auto-scheduled by our smart system! 📅 ${assignedDate} at ${assignedTime}`);
-    } else {
-      req.flash('success', '✓ Appointment request submitted! Guidance will review and assign a schedule.');
+    // ── Step 6: Notify student ────────────────────────────────────────────
+    try {
+      if (assignedDate) {
+        const riskMsg = riskResult?.riskLevel === 'HIGH'
+          ? `\n⚠️ Based on your appointment history, we scheduled you as early as possible.`
+          : '';
+        await FirestoreAdapter.createNotification({
+          userId: studentId,
+          type:   'success',
+          title:  '✅ Appointment Scheduled by Smart System',
+          message: `🤖 Your appointment was automatically scheduled!\n📅 Date: ${assignedDate}\n⏰ Time: ${assignedTime}\n📌 Purpose: ${finalPurpose}${riskMsg}`,
+          appointmentId: appointmentRequest.id,
+          isRead: false,
+        });
+        req.flash('success', `✅ Appointment auto-scheduled! 📅 ${assignedDate} at ${assignedTime}`);
+      } else {
+        req.flash('success', '✓ Request submitted! You will be notified once a schedule is assigned.');
+      }
+    } catch (notifErr) {
+      console.error('⚠️ Student notification error:', notifErr.message);
+      req.flash('success', assignedDate
+        ? `✅ Appointment scheduled: ${assignedDate} at ${assignedTime}`
+        : '✓ Appointment request submitted!');
     }
 
     res.redirect('/student/appointments');
   } catch (err) {
     console.error('Booking error:', err.message);
-    req.flash('error', `Failed: ${err.message}`);
+    req.flash('error', `Failed to submit appointment: ${err.message}`);
     res.redirect('/student/appointments');
   }
 };

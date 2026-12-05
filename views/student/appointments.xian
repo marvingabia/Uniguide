@@ -10,18 +10,56 @@
       {{> flash}}
 
       <!-- Automated Scheduling Info -->
-      <div class="card mb-5" style="background:#0a1f0a;border-color:#166534">
-        <p class="text-green-700 text-sm font-semibold mb-1">✨ Automated Scheduling</p>
-        <p class="text-gray-400 text-xs leading-relaxed">
-          Submit your appointment request with your preferred purpose. The Guidance Office will create available time slots and the system will automatically assign you a schedule. You'll receive a notification once your appointment is confirmed.
+      <div class="card mb-5" style="background:linear-gradient(135deg,#0a1f0a,#0f2d1a);border:1.5px solid #166534;">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+          <span style="font-size:1.4rem;">🤖</span>
+          <p class="text-green-400 text-sm font-bold">AI-Powered Smart Scheduling</p>
+        </div>
+        <p class="text-gray-300 text-xs leading-relaxed">
+          Our <strong style="color:#4ade80;">Naive Bayes ML system</strong> analyzes your appointment history and purpose to automatically find the best available time slot for you. High-priority requests are scheduled sooner.
         </p>
-        <p class="text-green-600 text-xs mt-2">
-          💡 <strong>You can submit multiple requests</strong> for different purposes (e.g., Counseling + Good Moral Pickup). Each will be scheduled separately.
-        </p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+          <span style="background:#166534;color:#bbf7d0;padding:3px 10px;border-radius:999px;font-size:.7rem;font-weight:600;">🟢 Low Risk → Best purpose-matched slot</span>
+          <span style="background:#854d0e;color:#fef08a;padding:3px 10px;border-radius:999px;font-size:.7rem;font-weight:600;">🟡 Moderate Risk → Slot within 7 days</span>
+          <span style="background:#7f1d1d;color:#fecaca;padding:3px 10px;border-radius:999px;font-size:.7rem;font-weight:600;">🔴 High Risk → Earliest available slot</span>
+        </div>
       </div>
 
       <!-- Request Form -->
       <form action="/student/appointments" method="POST" class="card space-y-4">
+
+        {{!-- Student Risk Profile (shown if data available) --}}
+        {{#if studentRisk}}
+          {{#if (gt studentRisk.totalHistory 0)}}
+            <div style="
+              padding:10px 14px;
+              border-radius:10px;
+              margin-bottom:4px;
+              {{#if (eq studentRisk.riskColor 'red')}}background:#fee2e2;border:1.5px solid #fca5a5;
+              {{else if (eq studentRisk.riskColor 'yellow')}}background:#fef9c3;border:1.5px solid #fde68a;
+              {{else}}background:#dcfce7;border:1.5px solid #bbf7d0;{{/if}}
+            ">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span style="font-size:1rem;">🤖</span>
+                <div>
+                  <p style="font-size:.75rem;font-weight:700;
+                    {{#if (eq studentRisk.riskColor 'red')}}color:#b91c1c;
+                    {{else if (eq studentRisk.riskColor 'yellow')}}color:#854d0e;
+                    {{else}}color:#166534;{{/if}}
+                    margin:0 0 2px;">
+                    Your Appointment Profile: {{studentRisk.riskLabel}}
+                  </p>
+                  <p style="font-size:.7rem;color:#4b5563;margin:0;">
+                    Based on {{studentRisk.totalHistory}} past appointment(s) · {{studentRisk.cancelRate}}% cancel rate
+                    {{#if (eq studentRisk.riskColor 'red')}} · <strong>Your slot will be scheduled as early as possible.</strong>
+                    {{else if (eq studentRisk.riskColor 'yellow')}} · <strong>Your slot will be within 7 days.</strong>
+                    {{else}} · <strong>Best matching slot will be assigned.</strong>{{/if}}
+                  </p>
+                </div>
+              </div>
+            </div>
+          {{/if}}
+        {{/if}}
         <div>
           <label class="label">Purpose of Appointment *</label>
           <select name="purpose" class="input" required onchange="toggleOtherField(this)">
@@ -87,6 +125,17 @@
                   </p>
                   <p class="text-green-700 text-sm">📅 {{formatDate date}} at {{timeSlot}}</p>
                   {{#if mlReason}}<p class="text-green-600 text-xs mt-1 italic">{{mlReason}}</p>{{/if}}
+                  {{#if mlRiskLevel}}
+                  <div style="margin-top:6px;display:flex;align-items:center;gap:6px;">
+                    {{#if (eq mlRiskColor 'red')}}
+                      <span style="background:#fee2e2;color:#b91c1c;padding:2px 8px;border-radius:999px;font-size:.65rem;font-weight:700;">🔴 High Risk — Earliest slot assigned</span>
+                    {{else if (eq mlRiskColor 'yellow')}}
+                      <span style="background:#fef9c3;color:#854d0e;padding:2px 8px;border-radius:999px;font-size:.65rem;font-weight:700;">🟡 Moderate Risk — Nearby slot selected</span>
+                    {{else}}
+                      <span style="background:#dcfce7;color:#166534;padding:2px 8px;border-radius:999px;font-size:.65rem;font-weight:700;">🟢 Low Risk — Best slot selected</span>
+                    {{/if}}
+                  </div>
+                  {{/if}}
                 </div>
                 {{else if (eq status 'pending')}}
                 <div class="mt-2 p-3 rounded-lg bg-yellow-50 border border-yellow-200">

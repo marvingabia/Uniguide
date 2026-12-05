@@ -1,7 +1,7 @@
 import { Application, User, Announcement, Appointment, Notification, StudentProfile, CounselingSession, TimeSlot } from '../models/index.js';
 import { FirestoreAdapter } from '../models/firestore-adapter.js';
 import { createNotification, notifyAllRole } from '../utils/notifications.js';
-import { findBestWaitlistMatch } from '../utils/appointmentML.js';
+import { findBestWaitlistMatch, trainModel, predictNoShow, isModelStale, getModelStats } from '../utils/appointmentML.js';
 import { Op } from 'sequelize';
 
 // Shared helper — fetch notifications for the sidebar (with limit to save quota)
@@ -754,7 +754,8 @@ export const manageAppointments = async (req, res) => {
   try {
     let appointments = [];
     let timeSlots = [];
-    
+    let mlStats   = { trained: false, totalSamples: 0 };
+
     // Fetch from Firestore
     try {
       appointments = await FirestoreAdapter.getAppointmentRequests({ status: 'pending' }) || [];
@@ -783,6 +784,51 @@ export const manageAppointments = async (req, res) => {
 
       timeSlots = await FirestoreAdapter.getCollectionData('timeSlots') || [];
       console.log(`⏰ Time slots: Found ${timeSlots.length} time slots`);
+
+      // ── ML: Train / retrain model on historical data ─────────────────────
+      try {
+        if (isModelStale()) {
+          // Fetch ALL historical appointments (including done/cancelled) for training
+          const historicalDone      = await FirestoreAdapter.getAppointmentRequests({ status: 'done'      }) || [];
+          const historicalCancelled = await FirestoreAdapter.getAppointmentRequests({ status: 'cancelled' }) || [];
+          const trainingData        = [...historicalDone, ...historicalCancelled, ...appointments];
+          trainModel(trainingData);
+          console.log(`🤖 ML model (re)trained on ${trainingData.length} records`);
+        }
+
+        // Build per-student history for predictions
+        const histDone      = await FirestoreAdapter.getAppointmentRequests({ status: 'done'      }).catch(() => []);
+        const histCancelled = await FirestoreAdapter.getAppointmentRequests({ status: 'cancelled' }).catch(() => []);
+        const allHistory    = [...histDone, ...histCancelled, ...appointments];
+
+        // Per-student cancel rate
+        const studentHistoryMap = {};
+        for (const a of allHistory) {
+          if (!a.userId) continue;
+          if (!studentHistoryMap[a.userId]) studentHistoryMap[a.userId] = { total: 0, cancelled: 0 };
+          if (a.status === 'cancelled') studentHistoryMap[a.userId].cancelled++;
+          if (a.status === 'done' || a.status === 'approved' || a.status === 'cancelled') {
+            studentHistoryMap[a.userId].total++;
+          }
+        }
+        for (const uid of Object.keys(studentHistoryMap)) {
+          const h = studentHistoryMap[uid];
+          h.cancelRate = h.total > 0 ? h.cancelled / h.total : 0;
+        }
+
+        // Attach ML prediction to each active appointment
+        appointments = appointments.map(appt => {
+          const history    = studentHistoryMap[appt.userId] || { cancelRate: 0, total: 0 };
+          const prediction = predictNoShow(appt, history);
+          return { ...appt, mlPrediction: prediction };
+        });
+
+        mlStats = getModelStats();
+        console.log(`✅ ML predictions attached to ${appointments.length} appointments`);
+      } catch (mlErr) {
+        console.error('⚠️ ML prediction error (non-fatal):', mlErr.message);
+      }
+
     } catch (e) {
       console.error('Error fetching appointments/timeSlots from Firestore:', e.message);
     }
@@ -793,6 +839,7 @@ export const manageAppointments = async (req, res) => {
       user: req.session.user,
       appointments,
       timeSlots,
+      mlStats,
       notifications, unreadNotifCount
     });
   } catch (error) {
@@ -803,6 +850,7 @@ export const manageAppointments = async (req, res) => {
       user: req.session.user,
       appointments: [],
       timeSlots: [],
+      mlStats: { trained: false, totalSamples: 0 },
       notifications, unreadNotifCount,
       error: 'Error loading appointments'
     });
@@ -821,16 +869,27 @@ export const updateAppointment = async (req, res) => {
       cancelReason: cancelReason || null
     });
 
+    // Build notification message — include ML-assigned schedule if available
+    const scheduleInfo = (status === 'approved' && appt.assignedDate && appt.assignedTime)
+      ? `\n📅 Date: ${appt.assignedDate}\n⏰ Time: ${appt.assignedTime}`
+      : (status === 'approved' && appt.date && appt.timeSlot)
+      ? `\n📅 Date: ${appt.date}\n⏰ Time: ${appt.timeSlot}`
+      : '';
+
+    const riskNote = (status === 'approved' && appt.mlRiskLevel === 'HIGH')
+      ? `\n⚠️ Note: Our smart system flagged this appointment as high-risk. Please follow up if no-show.`
+      : '';
+
     const messages = {
-      approved:  '✅ Your appointment has been approved.',
+      approved:  `✅ Your appointment for "${appt.purpose}" has been confirmed by the guidance counselor.${scheduleInfo}${riskNote}`,
       cancelled: `❌ Your appointment was cancelled. Reason: ${cancelReason || 'N/A'}`,
-      done:      '✓ Your appointment has been marked as completed.'
+      done:      '✓ Your appointment has been marked as completed. Thank you for attending!',
     };
     if (messages[status]) {
       await FirestoreAdapter.createNotification({
         userId: appt.userId,
-        type: status === 'cancelled' ? 'danger' : 'success',
-        title: 'Appointment Update',
+        type:   status === 'cancelled' ? 'danger' : 'success',
+        title:  'Appointment Update',
         message: messages[status],
         isRead: false
       });

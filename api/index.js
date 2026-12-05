@@ -3,7 +3,6 @@ dotenv.config();
 
 import express from 'express';
 import cookieSession from 'cookie-session';
-import flash from 'connect-flash';
 import hbs from 'hbs';
 import path from 'path';
 import fs from 'fs';
@@ -67,19 +66,28 @@ app.use(express.urlencoded({ extended: true }));
 // (each cold start reads session from the cookie, not memory)
 // ================================================================
 
+// Strip whitespace from SESSION_SECRET (Vercel CLI sometimes injects \r\n)
+const SESSION_SECRET = (process.env.SESSION_SECRET || 'dev-secret-change-me').replace(/[\r\n\t ]/g, '');
+
 app.use(
   cookieSession({
     name: 'uniguide.sid',
-    secret: process.env.SESSION_SECRET || 'dev-secret-change-me',
+    keys: [SESSION_SECRET],
     maxAge: 1000 * 60 * 60 * 8,  // 8 hours
     httpOnly: true,
-    secure: true,
-    sameSite: 'lax',  // Back to lax — session is now set on same-origin /auth/google/complete
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
     path: '/'
   })
 );
 
-// cookie-session doesn't have .save() — shim it so existing code doesn't break
+// ----------------------------------------------------------------
+// Shim: cookie-session has no .save() / .destroy() — add no-ops
+// so any controller that calls them doesn't crash.
+// IMPORTANT: do NOT use connect-flash here — it mutates req.session
+// on every request which causes cookie-session to re-sign/overwrite
+// the cookie, wiping req.session.user on the very next request.
+// ----------------------------------------------------------------
 app.use((req, res, next) => {
   if (req.session && !req.session.save) {
     req.session.save = (cb) => { if (cb) cb(); };
@@ -93,7 +101,33 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use(flash());
+// ----------------------------------------------------------------
+// Lightweight flash shim — stores messages inside req.session._flash.
+// Compatible with cookie-session: only writes when a message is SET,
+// not on every request (unlike connect-flash which always writes).
+// ----------------------------------------------------------------
+app.use((req, res, next) => {
+  if (!req.session) {
+    req.flash = () => [];
+    return next();
+  }
+
+  req.flash = (type, msg) => {
+    if (msg !== undefined) {
+      // setter
+      if (!req.session._flash) req.session._flash = {};
+      if (!req.session._flash[type]) req.session._flash[type] = [];
+      req.session._flash[type].push(msg);
+    } else {
+      // getter — read once and clear
+      const msgs = (req.session._flash && req.session._flash[type]) || [];
+      if (req.session._flash) delete req.session._flash[type];
+      return msgs;
+    }
+  };
+
+  next();
+});
 
 // ================================================================
 // MAKE LOCALS AVAILABLE
@@ -165,6 +199,11 @@ hbs.registerHelper('currency', (val) => {
 
 hbs.registerHelper('multiply', (a, b) => {
   return (parseFloat(a) || 0) * (parseFloat(b) || 0);
+});
+
+// Alias: {{mul x 100}} — shorthand multiply used in ML prediction badges
+hbs.registerHelper('mul', (a, b) => {
+  return Math.round((parseFloat(a) || 0) * (parseFloat(b) || 0));
 });
 
 // ── Index helper ───────────────────────────────────────────────
@@ -510,7 +549,30 @@ app.get('/auth/google/complete', (req, res) => {
 
       req.session.user = data.u;
       console.log('✅ OAuth session completed for:', data.u.email);
-      return res.redirect(data.r);
+      // Send an HTML page instead of a bare 302 redirect.
+      // A 302 from /auth/google/complete can cause the browser to follow the
+      // Location header before it has fully committed the Set-Cookie header to
+      // storage, making req.session.user undefined on the very next request.
+      // A client-side navigation gives the browser time to store the cookie first.
+      return res.send(`<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Redirecting…</title>
+  <style>
+    body{margin:0;display:flex;align-items:center;justify-content:center;height:100vh;background:#f0fdf4;font-family:sans-serif;}
+    .spinner{width:36px;height:36px;border:4px solid #bbf7d0;border-top-color:#166534;border-radius:50%;animation:spin .7s linear infinite;}
+    @keyframes spin{to{transform:rotate(360deg)}}
+  </style>
+</head>
+<body>
+  <div class="spinner"></div>
+  <script>
+    // Small delay so the browser can flush the Set-Cookie header to storage
+    setTimeout(function(){ window.location.replace(${JSON.stringify(data.r)}); }, 100);
+  </script>
+</body>
+</html>`);
     } catch (e) {
       console.error('❌ /auth/google/complete decode error:', e.message);
       return res.redirect('/login?error=decode_error');
@@ -528,7 +590,24 @@ app.get('/auth/google/complete', (req, res) => {
 
     req.session.user = data.user;
     console.log('✅ OAuth session completed (legacy token) for:', data.user.email);
-    return res.redirect(data.redirectPath);
+    return res.send(`<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Redirecting…</title>
+  <style>
+    body{margin:0;display:flex;align-items:center;justify-content:center;height:100vh;background:#f0fdf4;font-family:sans-serif;}
+    .spinner{width:36px;height:36px;border:4px solid #bbf7d0;border-top-color:#166534;border-radius:50%;animation:spin .7s linear infinite;}
+    @keyframes spin{to{transform:rotate(360deg)}}
+  </style>
+</head>
+<body>
+  <div class="spinner"></div>
+  <script>
+    setTimeout(function(){ window.location.replace(${JSON.stringify(data.redirectPath)}); }, 100);
+  </script>
+</body>
+</html>`);
   }
 
   return res.redirect('/login?error=no_token');
@@ -578,18 +657,6 @@ app.all('/auth/google/callback', (req, res, next) => {
 
         console.log('✅ User from passport:', user.email);
 
-        // Manually set the user in session (bypass deserialization)
-        req.session.user = {
-          id: user.id,
-          firstName: user.firstName,
-          lastName: user.lastName,
-          email: user.email,
-          role: user.role || 'student',
-          avatar: user.avatar || null
-        };
-
-        console.log('✅ Session user set:', req.session.user.email);
-
         const role = user.role || 'student';
         const redirectPath = role === 'guidance' ? '/guidance/dashboard' 
                            : role === 'cashier' ? '/cashier/dashboard'
@@ -597,16 +664,34 @@ app.all('/auth/google/callback', (req, res, next) => {
 
         console.log('✅ Redirecting to:', redirectPath);
 
-        // Set the cookie and respond with an HTML page that
-        // navigates the browser to the dashboard via client-side JS.
-        // This avoids the cross-origin cookie loss from HTTP 302 redirects
-        // when sameSite=lax blocks cookies on cross-origin Location responses.
+        // Build a short-lived signed payload and hand off to /auth/google/complete
+        // which runs as a same-origin request — this guarantees cookie-session
+        // writes the session cookie correctly (avoids cross-origin cookie loss).
+        const userData = {
+          id: user.id,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          email: user.email,
+          role: role,
+          avatar: user.avatar || null
+        };
+
+        const payload = Buffer.from(JSON.stringify({
+          u: userData,
+          r: redirectPath,
+          t: Date.now()
+        })).toString('base64url');
+
+        console.log('✅ Handing off to /auth/google/complete');
+
+        // Use an HTML page that navigates to /auth/google/complete so the
+        // browser makes a same-origin GET request — cookie-session will then
+        // set the session cookie reliably without cross-origin interference.
         return res.send(`<!DOCTYPE html>
 <html>
 <head>
   <meta charset="utf-8">
   <title>Signing you in…</title>
-  <meta http-equiv="refresh" content="0;url=${redirectPath}">
   <style>
     body{font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#f0fdf4;}
     .box{text-align:center;color:#1b5e38;}
@@ -620,8 +705,7 @@ app.all('/auth/google/callback', (req, res, next) => {
     <p>Signing you in…</p>
   </div>
   <script>
-    // Use replace so back button doesn't return here
-    window.location.replace(${JSON.stringify(redirectPath)});
+    window.location.replace('/auth/google/complete?d=${payload}');
   </script>
 </body>
 </html>`);

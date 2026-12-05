@@ -34,6 +34,43 @@
       {{> flash}}
 
 
+      <!-- =====================================================
+           ML MODEL STATUS WIDGET
+      ====================================================== -->
+      <div
+        style="
+          background:#f0fdf4;
+          border:1.5px solid #bbf7d0;
+          border-radius:12px;
+          padding:14px 18px;
+          font-size:.8rem;
+        "
+      >
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span style="font-size:1.3rem;">🤖</span>
+            <div>
+              <div style="font-weight:700;color:#166534;">Naive Bayes ML — No-Show Risk Predictor</div>
+              <div style="color:#4b5563;font-size:.75rem;margin-top:2px;">
+                {{#if mlStats.trained}}
+                  Trained on <strong>{{mlStats.totalSamples}}</strong> appointments &nbsp;·&nbsp;
+                  {{mlStats.showCount}} completed &nbsp;·&nbsp; {{mlStats.noshowCount}} cancelled &nbsp;·&nbsp;
+                  <span style="color:#166534;font-weight:700;">Active ✅</span>
+                {{else}}
+                  <span style="color:#92400e;">⚠️ Collecting data — predictions improve as more appointments are recorded</span>
+                {{/if}}
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <span style="background:#fee2e2;color:#b91c1c;padding:2px 10px;border-radius:999px;font-size:.65rem;font-weight:700;">🔴 High → Earliest slot</span>
+            <span style="background:#fef9c3;color:#854d0e;padding:2px 10px;border-radius:999px;font-size:.65rem;font-weight:700;">🟡 Moderate → 7-day slot</span>
+            <span style="background:#dcfce7;color:#166534;padding:2px 10px;border-radius:999px;font-size:.65rem;font-weight:700;">🟢 Low → Best-match slot</span>
+          </div>
+        </div>
+      </div>
+
+
       <!-- Tabs -->
 
       <div class="flex gap-2 border-b border-gray-200">
@@ -84,6 +121,13 @@
                   <th>Assigned Time</th>
                   <th>Notes</th>
                   <th>Status</th>
+                  <th>
+                    🤖 ML Risk
+                    <span
+                      title="Naive Bayes classifier predicts cancellation likelihood based on student history, purpose, and schedule."
+                      style="cursor:help;font-size:.7rem;color:#94a3b8;"
+                    >ⓘ</span>
+                  </th>
                   <th>Action</th>
                 </tr>
 
@@ -164,29 +208,87 @@
                     </td>
 
 
+                    <!-- ML Prediction Badge -->
+                    <td>
+                      {{!-- Show stored ML risk from booking time, fallback to live prediction --}}
+                      {{#if this.mlRiskLevel}}
+                        <div style="display:flex;flex-direction:column;gap:3px;min-width:140px;">
+                          {{#if (eq this.mlRiskColor 'red')}}
+                            <span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:.7rem;font-weight:700;background:#fee2e2;color:#b91c1c;">
+                              🔴 High Cancel Risk
+                            </span>
+                            <span style="font-size:.65rem;color:#94a3b8;">{{mul this.mlProbNoShow 100}}% cancel prob.</span>
+                            <span style="font-size:.6rem;color:#ef4444;font-weight:600;">⚡ Earliest slot assigned</span>
+                          {{else if (eq this.mlRiskColor 'yellow')}}
+                            <span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:.7rem;font-weight:700;background:#fef9c3;color:#854d0e;">
+                              🟡 Moderate Risk
+                            </span>
+                            <span style="font-size:.65rem;color:#94a3b8;">{{mul this.mlProbNoShow 100}}% cancel prob.</span>
+                            <span style="font-size:.6rem;color:#d97706;font-weight:600;">📅 7-day slot assigned</span>
+                          {{else}}
+                            <span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:.7rem;font-weight:700;background:#dcfce7;color:#166534;">
+                              🟢 Likely to Show
+                            </span>
+                            <span style="font-size:.65rem;color:#94a3b8;">{{mul this.mlProbShow 100}}% show prob.</span>
+                            <span style="font-size:.6rem;color:#16a34a;font-weight:600;">✅ Best slot assigned</span>
+                          {{/if}}
+                        </div>
+                      {{else if this.mlPrediction}}
+                        {{!-- Legacy: live prediction badge --}}
+                        <div style="display:flex;flex-direction:column;gap:3px;min-width:130px;">
+                          {{#if (eq this.mlPrediction.riskColor 'red')}}
+                            <span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:.7rem;font-weight:700;background:#fee2e2;color:#b91c1c;">🔴 High Cancel Risk</span>
+                            <span style="font-size:.65rem;color:#94a3b8;">{{mul this.mlPrediction.probNoShow 100}}% cancel prob.</span>
+                          {{else if (eq this.mlPrediction.riskColor 'yellow')}}
+                            <span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:.7rem;font-weight:700;background:#fef9c3;color:#854d0e;">🟡 Moderate Risk</span>
+                            <span style="font-size:.65rem;color:#94a3b8;">{{mul this.mlPrediction.probNoShow 100}}% cancel prob.</span>
+                          {{else}}
+                            <span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:.7rem;font-weight:700;background:#dcfce7;color:#166534;">🟢 Likely to Show</span>
+                            <span style="font-size:.65rem;color:#94a3b8;">{{mul this.mlPrediction.probShow 100}}% show prob.</span>
+                          {{/if}}
+                        </div>
+                      {{else}}
+                        <span style="font-size:.7rem;color:#cbd5e1;">—</span>
+                      {{/if}}
+                    </td>
+
+
                     <td>
 
                       <div class="flex gap-1 flex-wrap">
 
                         {{#if (eq this.status 'pending')}}
 
-                          <div class="flex gap-1">
+                          <div class="flex gap-1 flex-col">
 
-                            <button
-                              type="button"
-                              class="btn-green btn-sm"
-                              onclick="openApproveModal('{{this.id}}', '{{this.firstName}} {{this.lastName}}')"
-                            >
-                              ✓ Approve
-                            </button>
-
+                            {{#if this.mlAssigned}}
+                              {{!-- ML already assigned a slot — 1-click approve --}}
+                              <div style="background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:8px;padding:6px 8px;margin-bottom:4px;">
+                                <p style="font-size:.65rem;color:#166534;font-weight:700;margin-bottom:3px;">🤖 ML Recommended:</p>
+                                <p style="font-size:.65rem;color:#1e293b;margin-bottom:4px;">📅 {{this.assignedDate}} {{this.assignedTime}}</p>
+                                <form action="/guidance/appointments/{{this.id}}/update" method="POST">
+                                  <input type="hidden" name="status" value="approved">
+                                  <button type="submit" style="background:#166534;color:#fff;border:none;padding:4px 12px;border-radius:6px;font-size:.7rem;font-weight:700;cursor:pointer;width:100%;">
+                                    ✓ Approve ML Slot
+                                  </button>
+                                </form>
+                              </div>
+                            {{else}}
+                              <button
+                                type="button"
+                                class="btn-green btn-sm"
+                                onclick="openApproveModal('{{this.id}}', '{{this.firstName}} {{this.lastName}}')"
+                              >
+                                ✓ Approve
+                              </button>
+                            {{/if}}
 
                             <button
                               type="button"
                               class="btn-red btn-sm"
                               onclick="openCancelModal('{{this.id}}', '{{this.firstName}} {{this.lastName}}')"
                             >
-                              ✕
+                              ✕ Reject
                             </button>
 
                           </div>
