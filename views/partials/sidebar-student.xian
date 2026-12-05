@@ -361,11 +361,21 @@
       type="button"
       id="enablePushBtn"
       class="sidebar-link"
-      style="border:none;cursor:pointer;background:transparent;width:100%;text-align:left;"
-      onclick="UniGuidePush.subscribe().then(ok => { if(ok){ document.getElementById('enablePushBtn').style.display='none'; } })">
-      <span>🔕</span>
+      style="border:none;cursor:pointer;background:transparent;width:100%;text-align:left;display:none;"
+      onclick="UniGuidePush.subscribe().then(ok => { if(ok){ document.getElementById('enablePushBtn').style.display='none'; sessionStorage.setItem('pushSubscribed','1'); } })">
+      <span>🔔</span>
       <span id="pushBtnLabel">Enable Notifications</span>
     </button>
+
+    <script>
+    (function() {
+      if (!('Notification' in window) || !('serviceWorker' in navigator)) return;
+      if (sessionStorage.getItem('pushSubscribed')) return;
+      if (Notification.permission === 'granted') return;
+      var btn = document.getElementById('enablePushBtn');
+      if (btn) btn.style.display = 'flex';
+    })();
+    </script>
 
     <!-- MY PROFILE -->
     <a

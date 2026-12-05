@@ -268,16 +268,30 @@
       {{/if}}
     </a>
 
-    <!-- ENABLE PUSH NOTIFICATIONS -->
+    <!-- ENABLE PUSH NOTIFICATIONS — only shown if not yet subscribed -->
     <button
       type="button"
       id="enablePushBtn"
       class="sidebar-link"
-      style="border:none;cursor:pointer;background:transparent;width:100%;text-align:left;"
-      onclick="UniGuidePush.subscribe().then(ok => { if(ok){ document.getElementById('enablePushBtn').style.display='none'; } })">
-      <span>🔕</span>
+      style="border:none;cursor:pointer;background:transparent;width:100%;text-align:left;display:none;"
+      onclick="UniGuidePush.subscribe().then(ok => { if(ok){ document.getElementById('enablePushBtn').style.display='none'; sessionStorage.setItem('pushSubscribed','1'); } })">
+      <span>🔔</span>
       <span>Enable Notifications</span>
     </button>
+
+    <script>
+    // Show "Enable Notifications" button only if:
+    // 1. Browser supports push notifications
+    // 2. User has NOT already granted permission
+    // 3. Not already subscribed this session
+    (function() {
+      if (!('Notification' in window) || !('serviceWorker' in navigator)) return;
+      if (sessionStorage.getItem('pushSubscribed')) return;
+      if (Notification.permission === 'granted') return; // already enabled
+      var btn = document.getElementById('enablePushBtn');
+      if (btn) btn.style.display = 'flex';
+    })();
+    </script>
 
   </nav>
 
