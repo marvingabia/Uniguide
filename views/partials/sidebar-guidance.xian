@@ -263,10 +263,57 @@
     >
       <span>🔔</span>
       <span>Notifications</span>
-      {{#if (gt unreadNotifCount 0)}}
-        <span class="notif-badge">{{unreadNotifCount}}</span>
-      {{/if}}
+      <span
+        id="notifBadge"
+        class="notif-badge"
+        style="{{#if (gt unreadNotifCount 0)}}display:inline-flex{{else}}display:none{{/if}}"
+      >{{unreadNotifCount}}</span>
     </a>
+
+    <script>
+    // ── Live notification badge polling ───────────────────────────
+    // Polls /api/notifications/unread-count every 20 seconds.
+    // Updates the badge number and shows/hides it without page reload.
+    (function() {
+      var badge = document.getElementById('notifBadge');
+      if (!badge) return;
+
+      function updateBadge() {
+        fetch('/api/notifications/unread-count')
+          .then(function(r) { return r.json(); })
+          .then(function(d) {
+            var count = d.count || 0;
+            var prev  = parseInt(badge.textContent) || 0;
+
+            badge.textContent = count;
+            badge.style.display = count > 0 ? 'inline-flex' : 'none';
+
+            // If new notifications arrived while on a different page — show toast
+            if (count > prev && prev >= 0 && document.visibilityState === 'visible') {
+              showNotifToast(count - prev);
+            }
+          })
+          .catch(function() {});
+      }
+
+      function showNotifToast(newCount) {
+        // Don't show toast if already on notifications page
+        if (window.location.pathname.includes('/notifications')) return;
+        var t = document.createElement('div');
+        t.innerHTML = '🔔 <strong>' + newCount + ' new notification' + (newCount > 1 ? 's' : '') + '</strong> — <a href="/guidance/notifications" style="color:#fff;text-decoration:underline;">View</a>';
+        t.style.cssText = 'position:fixed;bottom:24px;right:24px;background:#166534;color:#fff;padding:12px 20px;border-radius:12px;font-size:.82rem;font-weight:600;z-index:9999;box-shadow:0 4px 16px rgba(0,0,0,.25);cursor:pointer;min-width:220px;';
+        t.onclick = function() { window.location.href = '/guidance/notifications'; };
+        document.body.appendChild(t);
+        // Auto-remove after 6 seconds
+        setTimeout(function() { if (t.parentNode) t.remove(); }, 6000);
+      }
+
+      // Poll every 20 seconds
+      setInterval(updateBadge, 20000);
+      // Also run once after 3s (page load settle)
+      setTimeout(updateBadge, 3000);
+    })();
+    </script>
 
     <!-- ENABLE PUSH NOTIFICATIONS — only shown if not yet subscribed -->
     <button

@@ -351,10 +351,50 @@
       class="sidebar-link {{#if (eq activePage 'notifications')}}active{{/if}}">
       <span>🔔</span>
       <span>Notifications</span>
-      {{#if unreadNotifCount}}
-        <span class="notif-badge">{{unreadNotifCount}}</span>
-      {{/if}}
+      <span
+        id="notifBadge"
+        class="notif-badge"
+        style="{{#if unreadNotifCount}}display:inline-flex{{else}}display:none{{/if}}"
+      >{{unreadNotifCount}}</span>
     </a>
+
+    <script>
+    // Live notification badge — polls every 20 seconds
+    (function() {
+      var badge = document.getElementById('notifBadge');
+      if (!badge) return;
+
+      function updateBadge() {
+        fetch('/api/notifications/unread-count')
+          .then(function(r) { return r.json(); })
+          .then(function(d) {
+            var count = d.count || 0;
+            var prev  = parseInt(badge.textContent) || 0;
+            badge.textContent = count;
+            badge.style.display = count > 0 ? 'inline-flex' : 'none';
+
+            if (count > prev && document.visibilityState === 'visible') {
+              if (!window.location.pathname.includes('/notifications')) {
+                showNotifToast(count - prev);
+              }
+            }
+          })
+          .catch(function() {});
+      }
+
+      function showNotifToast(n) {
+        var t = document.createElement('div');
+        t.innerHTML = '🔔 <strong>' + n + ' new notification' + (n > 1 ? 's' : '') + '</strong> — <a href="/student/notifications" style="color:#fff;text-decoration:underline;">View</a>';
+        t.style.cssText = 'position:fixed;bottom:24px;right:24px;background:#166534;color:#fff;padding:12px 20px;border-radius:12px;font-size:.82rem;font-weight:600;z-index:9999;box-shadow:0 4px 16px rgba(0,0,0,.25);min-width:220px;cursor:pointer;';
+        t.onclick = function() { window.location.href = '/student/notifications'; };
+        document.body.appendChild(t);
+        setTimeout(function() { if (t.parentNode) t.remove(); }, 6000);
+      }
+
+      setInterval(updateBadge, 20000);
+      setTimeout(updateBadge, 3000);
+    })();
+    </script>
 
     <!-- ENABLE PUSH NOTIFICATIONS -->
     <button
