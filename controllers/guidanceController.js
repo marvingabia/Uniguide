@@ -1013,19 +1013,23 @@ export const rescheduleAppointment = async (req, res) => {
 export const viewNotifications = async (req, res) => {
   try {
     let allNotifications = [];
-    
+    let unreadCount = 0;
+
     try {
       // Get notifications from Firestore
       allNotifications = await FirestoreAdapter.getUserNotifications(req.session.user.id);
-      
+
+      // Count unread BEFORE marking as read
+      unreadCount = allNotifications.filter(n => !n.isRead).length;
+
       // Mark all as read
       for (const notif of allNotifications) {
         if (!notif.isRead) {
           await FirestoreAdapter.markNotificationAsRead(notif.id);
         }
       }
-      
-      console.log(`📬 Loaded ${allNotifications.length} notifications for guidance`);
+
+      console.log(`📬 Loaded ${allNotifications.length} notifications (${unreadCount} unread) for guidance`);
     } catch (e) {
       console.error('Error fetching notifications:', e.message);
     }
@@ -1035,6 +1039,7 @@ export const viewNotifications = async (req, res) => {
       title: 'Notifications — UniGuide',
       user: req.session.user,
       allNotifications,
+      unreadCount,
       notifications,
       unreadNotifCount
     });
@@ -1045,9 +1050,9 @@ export const viewNotifications = async (req, res) => {
       title: 'Notifications — UniGuide',
       user: req.session.user,
       allNotifications: [],
+      unreadCount: 0,
       notifications,
       unreadNotifCount,
-      testMode: false
     });
   }
 };
@@ -1060,10 +1065,17 @@ export const markNotificationsRead = async (req, res) => {
         await FirestoreAdapter.markNotificationAsRead(notif.id);
       }
     }
-    res.json({ ok: true });
+    // If called via AJAX return JSON, otherwise redirect
+    if (req.headers.accept && req.headers.accept.includes('application/json')) {
+      return res.json({ ok: true });
+    }
+    res.redirect('/guidance/notifications');
   } catch (error) {
     console.error('Mark notifications read error:', error.message);
-    res.json({ ok: false });
+    if (req.headers.accept && req.headers.accept.includes('application/json')) {
+      return res.json({ ok: false });
+    }
+    res.redirect('/guidance/notifications');
   }
 };
 

@@ -3,49 +3,155 @@
   {{> sidebar-guidance activePage="notifications"}}
 
   <div class="flex-1 overflow-y-auto bg-slate-100">
+
     <div class="nav-top">
       <div>
-        <h1 class="text-base font-bold text-slate-800">🔔 Notifications — Uniguide</h1>
-        <p class="text-slate-500 text-xs">MinSU Bongabong Campus — Guidance Office</p>
+        <h1 class="text-base font-bold text-slate-800">🔔 Notifications</h1>
+        <p class="text-slate-500 text-xs">Real-time updates — auto-refreshes every 30 seconds</p>
       </div>
-      <span class="text-teal-700 text-sm font-medium">👤 {{user.firstName}} {{user.lastName}}</span>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <!-- Live indicator -->
+        <span id="liveIndicator" style="display:flex;align-items:center;gap:5px;font-size:.72rem;color:#166534;font-weight:600;">
+          <span style="width:8px;height:8px;background:#22c55e;border-radius:50%;display:inline-block;animation:pulse 2s infinite;"></span>
+          Live
+        </span>
+        <!-- Mark all read -->
+        <form action="/guidance/notifications/mark-read" method="POST">
+          <button type="submit" style="background:#166534;color:#fff;border:none;padding:5px 14px;border-radius:8px;font-size:.75rem;font-weight:700;cursor:pointer;">
+            ✓ Mark All Read
+          </button>
+        </form>
+      </div>
     </div>
 
     <div class="max-w-2xl mx-auto px-5 py-6">
       {{> flash}}
+
+      <!-- New unread count banner -->
       {{#if allNotifications.length}}
-      <div class="space-y-3">
+        {{#if unreadCount}}
+        <div style="background:#dcfce7;border:1.5px solid #bbf7d0;border-radius:10px;padding:10px 16px;margin-bottom:16px;display:flex;align-items:center;gap:8px;">
+          <span style="font-size:1rem;">🔔</span>
+          <p style="font-size:.8rem;color:#166534;font-weight:700;margin:0;">
+            You have <strong>{{unreadCount}}</strong> unread notification(s)
+          </p>
+        </div>
+        {{/if}}
+
+      <div class="space-y-3" id="notifList">
         {{#each allNotifications}}
-        <div class="card-sm {{notifClass this.type}} rounded-xl p-4 {{#unless this.isRead}}border-l-4 border-green-500{{/unless}}">
-          <div class="flex items-start gap-3">
-            <span class="text-lg shrink-0">
-              {{#if (eq this.type 'success')}}✅
-              {{else if (eq this.type 'danger')}}❌
-              {{else if (eq this.type 'warning')}}⚠️
-              {{else}}ℹ️{{/if}}
-            </span>
-            <div class="flex-1">
-              <div class="flex items-center gap-2 mb-1">
-                {{#unless this.isRead}}<span class="inline-block w-2 h-2 rounded-full bg-green-500 shrink-0"></span>{{/unless}}
-                <p class="text-slate-700 text-sm leading-relaxed">{{this.message}}</p>
-              </div>
-              <p class="text-gray-500 text-xs">{{formatDateTime this.createdAt}}</p>
+        <div style="
+          background:#fff;
+          border-radius:12px;
+          padding:14px 16px;
+          box-shadow:0 1px 4px rgba(0,0,0,.07);
+          border-left:4px solid {{#if (eq this.type 'danger')}}#ef4444{{else if (eq this.type 'success')}}#22c55e{{else if (eq this.type 'warning')}}#f59e0b{{else}}#3b82f6{{/if}};
+          {{#unless this.isRead}}background:#f0fdf4;{{/unless}}
+          display:flex;gap:12px;align-items:flex-start;
+        ">
+
+          <!-- Icon -->
+          <div style="font-size:1.4rem;flex-shrink:0;margin-top:1px;">
+            {{#if (eq this.type 'danger')}}🚨
+            {{else if (eq this.type 'success')}}✅
+            {{else if (eq this.type 'warning')}}⚠️
+            {{else}}📋{{/if}}
+          </div>
+
+          <!-- Content -->
+          <div style="flex:1;min-width:0;">
+
+            <!-- Title row -->
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+              {{#unless this.isRead}}
+                <span style="width:8px;height:8px;background:#22c55e;border-radius:50%;display:inline-block;flex-shrink:0;"></span>
+              {{/unless}}
+              <p style="font-size:.85rem;font-weight:700;color:#1e293b;margin:0;">
+                {{#if this.title}}{{this.title}}{{else}}Notification{{/if}}
+              </p>
+              {{#if (eq this.type 'danger')}}
+                <span style="background:#fee2e2;color:#b91c1c;padding:1px 8px;border-radius:999px;font-size:.65rem;font-weight:700;">HIGH RISK</span>
+              {{/if}}
             </div>
-            {{#if this.link}}
-            <a href="{{this.link}}" class="text-green-700 text-xs hover:underline shrink-0">View →</a>
-            {{/if}}
+
+            <!-- Message — show full text with line breaks -->
+            <p style="font-size:.8rem;color:#475569;margin:0 0 6px;line-height:1.5;white-space:pre-line;">{{this.message}}</p>
+
+            <!-- Footer row: timestamp + action link -->
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+              <p style="font-size:.7rem;color:#94a3b8;margin:0;">{{formatDateTime this.createdAt}}</p>
+              {{#if this.appointmentId}}
+                <a href="/guidance/appointments" style="background:#f0fdf4;color:#166534;border:1.5px solid #bbf7d0;padding:3px 12px;border-radius:8px;font-size:.72rem;font-weight:700;text-decoration:none;">
+                  📅 Go to Appointments →
+                </a>
+              {{else if this.link}}
+                <a href="{{this.link}}" style="background:#f0fdf4;color:#166534;border:1.5px solid #bbf7d0;padding:3px 12px;border-radius:8px;font-size:.72rem;font-weight:700;text-decoration:none;">
+                  View →
+                </a>
+              {{/if}}
+            </div>
+
           </div>
         </div>
         {{/each}}
       </div>
+
       {{else}}
       <div class="card text-center py-16">
         <div class="text-5xl mb-3">🔔</div>
         <p class="text-gray-500">No notifications yet.</p>
+        <p class="text-gray-400 text-xs mt-1">New appointment submissions and application updates will appear here.</p>
       </div>
       {{/if}}
     </div>
   </div>
 </div>
-</body></html>
 
+<style>
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.4; }
+}
+</style>
+
+<script>
+// ── Real-time notification polling ─────────────────────────────
+// Checks the unread count API every 30 seconds.
+// If new notifications arrived, shows a banner and refreshes the list.
+(function() {
+  var lastCount = {{#if unreadCount}}{{unreadCount}}{{else}}0{{/if}};
+
+  function checkNew() {
+    fetch('/api/notifications/unread-count')
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        var newCount = d.count || 0;
+        if (newCount > lastCount) {
+          // New notifications arrived — show toast and reload page
+          lastCount = newCount;
+          showToast('🔔 ' + newCount + ' new notification(s) — reloading…');
+          setTimeout(function(){ window.location.reload(); }, 1500);
+        }
+        // Update live indicator
+        var indicator = document.getElementById('liveIndicator');
+        if (indicator) {
+          var now = new Date().toLocaleTimeString('en-PH', { hour:'2-digit', minute:'2-digit' });
+          indicator.innerHTML = '<span style="width:8px;height:8px;background:#22c55e;border-radius:50%;display:inline-block;animation:pulse 2s infinite;"></span> Live · checked ' + now;
+        }
+      })
+      .catch(function(){});
+  }
+
+  // Poll every 30 seconds
+  setInterval(checkNew, 30000);
+
+  function showToast(msg) {
+    var t = document.createElement('div');
+    t.textContent = msg;
+    t.style.cssText = 'position:fixed;bottom:24px;right:24px;background:#166534;color:#fff;padding:12px 20px;border-radius:12px;font-size:.82rem;font-weight:700;z-index:9999;box-shadow:0 4px 16px rgba(0,0,0,.2);';
+    document.body.appendChild(t);
+    setTimeout(function(){ t.remove(); }, 3000);
+  }
+})();
+</script>
+</body></html>
