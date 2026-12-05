@@ -153,6 +153,68 @@
       {{/if}}
       <!-- END ML HIGH RISK SECTION -->
 
+      <!-- ================================================================
+           📅 PENDING APPOINTMENT REQUESTS
+      ================================================================= -->
+      {{#if appointments.length}}
+      <div class="mt-5" style="border:2px solid #fde68a;border-radius:14px;overflow:hidden;">
+
+        <!-- Header -->
+        <div style="background:linear-gradient(135deg,#78350f,#92400e);padding:14px 18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span style="font-size:1.4rem;">📅</span>
+            <div>
+              <p style="color:#fff;font-weight:700;font-size:.95rem;margin:0;">
+                New Appointment Requests
+                <span style="background:#fde68a;color:#78350f;padding:1px 10px;border-radius:999px;font-size:.75rem;margin-left:6px;">{{appointments.length}} pending</span>
+              </p>
+              <p style="color:#fde68a;font-size:.72rem;margin:0;">Students are waiting for a schedule to be assigned</p>
+            </div>
+          </div>
+          <a href="/guidance/appointments" style="background:#fff;color:#92400e;padding:5px 14px;border-radius:8px;font-size:.75rem;font-weight:700;text-decoration:none;">
+            Manage All →
+          </a>
+        </div>
+
+        <!-- Appointment list -->
+        <div style="background:#fffbeb;padding:14px 16px;display:flex;flex-direction:column;gap:8px;">
+          {{#each appointments}}
+          <div style="background:#fff;border:1.5px solid #fde68a;border-radius:10px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+
+            <div style="flex:1;min-width:160px;">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px;">
+                <!-- ML Risk badge if available -->
+                {{#if this.mlRiskLevel}}
+                  {{#if (eq this.mlRiskColor 'red')}}
+                    <span style="background:#fee2e2;color:#b91c1c;padding:1px 8px;border-radius:999px;font-size:.65rem;font-weight:700;">🔴 High Risk</span>
+                  {{else if (eq this.mlRiskColor 'yellow')}}
+                    <span style="background:#fef9c3;color:#854d0e;padding:1px 8px;border-radius:999px;font-size:.65rem;font-weight:700;">🟡 Moderate</span>
+                  {{else}}
+                    <span style="background:#dcfce7;color:#166534;padding:1px 8px;border-radius:999px;font-size:.65rem;font-weight:700;">🟢 Low Risk</span>
+                  {{/if}}
+                {{/if}}
+                <span style="background:#f1f5f9;color:#475569;padding:1px 8px;border-radius:999px;font-size:.65rem;">{{this.purpose}}</span>
+              </div>
+              <p style="font-size:.82rem;font-weight:700;color:#1e293b;margin:0 0 1px;">
+                {{this.firstName}} {{this.lastName}}
+              </p>
+              <p style="font-size:.7rem;color:#94a3b8;margin:0;">
+                Submitted {{formatDateTime this.createdAt}}
+              </p>
+            </div>
+
+            <a href="/guidance/appointments" style="background:#166534;color:#fff;padding:5px 14px;border-radius:8px;font-size:.72rem;font-weight:700;text-decoration:none;white-space:nowrap;">
+              Assign Slot →
+            </a>
+
+          </div>
+          {{/each}}
+        </div>
+
+      </div>
+      {{/if}}
+      <!-- END PENDING APPOINTMENTS SECTION -->
+
     </div>
   </div>
 </div>

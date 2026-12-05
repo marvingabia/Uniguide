@@ -65,6 +65,7 @@ export const dashboard = async (req, res) => {
     // Fetch pending appointments from Firestore
     try {
       const allAppts = await FirestoreAdapter.getAppointmentRequests({ status: 'pending' });
+      // Include mlRisk fields for the dashboard display
       appointments = allAppts.slice(0, 5);
     } catch (e) {
       console.error('Error fetching appointments:', e.message);
