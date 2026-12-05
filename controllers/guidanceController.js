@@ -1437,15 +1437,44 @@ export const manageTimeSlots = async (req, res) => {
 // Create new time slots
 export const createTimeSlots = async (req, res) => {
   try {
-    const { dates, timeSlots, maxSlots, notes, purpose } = req.body;
-    
-    // Normalize dates and timeSlots to arrays
-    const dateArray = Array.isArray(dates) ? dates : [dates];
-    const slotArray = Array.isArray(timeSlots) ? timeSlots : [timeSlots];
+    const { weekdays, weeksAhead, timeSlots, maxSlots, notes, purpose } = req.body;
+
+    // Normalize inputs
+    const slotArray      = Array.isArray(timeSlots) ? timeSlots : (timeSlots ? [timeSlots] : []);
+    const weekdayArray   = Array.isArray(weekdays)  ? weekdays  : (weekdays  ? [weekdays]  : []);
     const maxSlotsPerTime = parseInt(maxSlots) || 1;
-    const slotPurpose = purpose || 'General';
-    
-    console.log(`📅 Creating time slots for ${dateArray.length} dates × ${slotArray.length} times with purpose: ${slotPurpose}`);
+    const slotPurpose    = purpose || 'All';
+    const numWeeks       = Math.min(parseInt(weeksAhead) || 2, 4); // cap at 4 weeks
+
+    if (slotArray.length === 0 || weekdayArray.length === 0) {
+      req.flash('error', 'Please select at least one day and one time slot.');
+      return res.redirect('/guidance/appointments');
+    }
+
+    // ── Generate all dates for the selected weekdays over numWeeks ──
+    const dateArray = [];
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    for (let w = 0; w < numWeeks; w++) {
+      for (let d = 0; d < 7; d++) {
+        const candidate = new Date(today);
+        candidate.setDate(today.getDate() + w * 7 + d);
+        // getDay(): 0=Sun,1=Mon,...,5=Fri,6=Sat
+        const dow = candidate.getDay().toString();
+        if (weekdayArray.includes(dow) && candidate >= today) {
+          // Format as YYYY-MM-DD
+          const yyyy = candidate.getFullYear();
+          const mm   = String(candidate.getMonth() + 1).padStart(2, '0');
+          const dd   = String(candidate.getDate()).padStart(2, '0');
+          dateArray.push(`${yyyy}-${mm}-${dd}`);
+        }
+      }
+    }
+
+    console.log(`📅 Weekly schedule: ${weekdayArray.length} days/week × ${numWeeks} weeks = ${dateArray.length} dates × ${slotArray.length} times`);
+    console.log(`   Dates: ${dateArray.join(', ')}`);
+    console.log(`   Purpose: ${slotPurpose}`)
     
     // Create time slots in Firestore
     const createdSlots = [];
@@ -1566,7 +1595,7 @@ export const createTimeSlots = async (req, res) => {
       }
     }
 
-    const message = `✅ Created ${createdSlots.length} time slot(s) for "${slotPurpose}". ${assignedCount} student(s) auto-assigned and notified.`;
+    const message = `✅ Created ${createdSlots.length} time slot(s) across ${dateArray.length} day(s) for "${slotPurpose}". ${assignedCount} student(s) auto-assigned and notified.`;
     req.flash('success', message);
     console.log(`\n${message}\n`);
     res.redirect('/guidance/appointments');
