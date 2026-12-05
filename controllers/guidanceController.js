@@ -1474,62 +1474,90 @@ export const createTimeSlots = async (req, res) => {
       }
     }
 
-    // AUTO-MATCH: Find pending appointments with matching purpose and assign them
+    // AUTO-MATCH: Find pending appointments and assign using ML-aware matching
     let assignedCount = 0;
     if (createdSlots.length > 0) {
       try {
-        // Get all pending appointment requests
         const pendingRequests = await FirestoreAdapter.getAppointmentRequests({ status: 'pending' });
         console.log(`🔍 Found ${pendingRequests.length} pending appointment requests`);
-        
-        // Match and assign
+
+        // Purpose matching groups — same as ML categories
+        const HIGH_RISK  = ['counseling session','personal concern','mental health','family concern','crisis intervention'];
+        const MID_RISK   = ['academic concern','career counseling','scholarship concern','behavioral concern'];
+        const LOW_RISK   = ['consultation','general inquiry'];
+
+        function purposeMatches(slotPurpose, apptPurpose) {
+          if (!apptPurpose) return false;
+          const sp = slotPurpose.toLowerCase();
+          const ap = apptPurpose.toLowerCase();
+
+          // All/General slot → accepts any purpose
+          if (sp === 'all' || sp === 'general') return true;
+
+          // Exact match
+          if (ap.includes(sp) || sp.includes(ap)) return true;
+
+          // Category-level match — if slot is in same risk category, accept
+          const slotInHigh = HIGH_RISK.some(p => sp.includes(p));
+          const slotInMid  = MID_RISK.some(p => sp.includes(p));
+          const slotInLow  = LOW_RISK.some(p => sp.includes(p));
+
+          const apptInHigh = HIGH_RISK.some(p => ap.includes(p));
+          const apptInMid  = MID_RISK.some(p => ap.includes(p));
+          const apptInLow  = LOW_RISK.some(p => ap.includes(p));
+
+          if (slotInHigh && apptInHigh) return true;
+          if (slotInMid  && apptInMid)  return true;
+          if (slotInLow  && apptInLow)  return true;
+
+          return false;
+        }
+
         for (const slot of createdSlots) {
-          if (slot.bookedCount >= slot.maxSlots) continue; // Slot full
-          
-          // Find matching requests (same purpose)
-          const matchingRequests = pendingRequests.filter(req => 
-            req.purpose && req.purpose.toLowerCase().includes(slotPurpose.toLowerCase())
+          if (slot.bookedCount >= slot.maxSlots) continue;
+
+          const matchingRequests = pendingRequests.filter(r =>
+            purposeMatches(slotPurpose, r.purpose)
           );
-          
-          console.log(`  🎯 Found ${matchingRequests.length} requests matching purpose "${slotPurpose}"`);
-          
-          // Assign students to this slot (FIFO - first come, first served)
-          const slotsAvailable = slot.maxSlots - slot.bookedCount;
+
+          console.log(`  🎯 Slot ${slot.date} ${slot.time}: ${matchingRequests.length} matching requests`);
+
+          const slotsAvailable = slot.maxSlots - (slot.bookedCount || 0);
           const toAssign = matchingRequests.slice(0, slotsAvailable);
-          
+
           for (const apptRequest of toAssign) {
             try {
-              // Update appointment request with assigned schedule
               await FirestoreAdapter.updateAppointmentRequest(apptRequest.id, {
-                status: 'approved',
-                assignedDate: slot.date,
-                assignedTime: slot.time,
+                status:         'approved',
+                assignedDate:   slot.date,
+                date:           slot.date,
+                assignedTime:   slot.time,
+                timeSlot:       slot.time,
                 assignedSlotId: slot.id,
-                counselorId: slot.counselorId,
-                counselorName: slot.counselorName
+                counselorId:    slot.counselorId,
+                counselorName:  slot.counselorName,
+                mlAssigned:     true,
+                mlReason:       `Auto-assigned to ${slot.purpose} slot on ${slot.date} at ${slot.time}`
               });
-              
-              // Get student info
-              const student = await FirestoreAdapter.findUserById(apptRequest.userId);
-              
-              // Send notification to student
+
               await FirestoreAdapter.createNotification({
-                userId: apptRequest.userId,
-                type: 'success',
-                title: '✅ Appointment Scheduled!',
-                message: `Your ${slotPurpose} appointment is confirmed for ${slot.date} at ${slot.time} with ${slot.counselorName}`,
+                userId:        apptRequest.userId,
+                role:          'student',
+                type:          'success',
+                title:         '✅ Appointment Scheduled!',
+                message:       `Your appointment (${apptRequest.purpose}) is confirmed!\n📅 Date: ${slot.date}\n⏰ Time: ${slot.time}\n👤 Counselor: ${slot.counselorName || 'Guidance Counselor'}`,
                 appointmentId: apptRequest.id,
-                isRead: false
+                isRead:        false
               });
-              
-              console.log(`    ✓ Assigned ${student?.firstName} to slot`);
+
+              console.log(`    ✓ Assigned "${apptRequest.purpose}" → ${slot.date} ${slot.time}`);
               assignedCount++;
-              
-              // Remove from matchingRequests so we don't assign twice
+
+              // Remove so same request isn't assigned twice
               const idx = matchingRequests.indexOf(apptRequest);
               if (idx > -1) matchingRequests.splice(idx, 1);
             } catch (assignErr) {
-              console.error(`    ✗ Failed to assign appointment:`, assignErr.message);
+              console.error(`    ✗ Failed to assign:`, assignErr.message);
             }
           }
         }

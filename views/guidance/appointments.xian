@@ -495,28 +495,32 @@
                   class="input"
                   required
                 >
+                  <!-- ALL purposes — catches any student request -->
+                  <option value="All">🌐 All Purposes (General Open Slot)</option>
 
-                  <option value="General">
-                    General (All purposes)
-                  </option>
+                  <optgroup label="🔴 High Risk — Sensitive (afternoon preferred)">
+                    <option value="Counseling Session">Counseling Session</option>
+                    <option value="Personal Concern">Personal Concern</option>
+                    <option value="Mental Health">Mental Health</option>
+                    <option value="Family Concern">Family Concern</option>
+                    <option value="Crisis Intervention">Crisis Intervention</option>
+                  </optgroup>
 
-                  <option value="Counseling">
-                    Counseling Only
-                  </option>
+                  <optgroup label="🟡 Moderate Risk — Academic">
+                    <option value="Academic Concern">Academic Concern</option>
+                    <option value="Career Counseling">Career Counseling</option>
+                    <option value="Scholarship Concern">Scholarship Concern</option>
+                    <option value="Behavioral Concern">Behavioral Concern</option>
+                  </optgroup>
 
-
-                  <option value="Document Submission">
-                    Document Submission
-                  </option>
-
-                  <option value="Consultation">
-                    Consultation
-                  </option>
-
+                  <optgroup label="🟢 Low Risk — General">
+                    <option value="Consultation">Consultation</option>
+                    <option value="General Inquiry">General Inquiry</option>
+                  </optgroup>
                 </select>
 
                 <p class="text-gray-500 text-xs mt-1">
-                  Students will be notified based on purpose match
+                  ML will match pending students whose purpose fits this slot
                 </p>
 
               </div>
