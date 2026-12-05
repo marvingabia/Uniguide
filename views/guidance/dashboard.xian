@@ -154,13 +154,16 @@
       <!-- END ML HIGH RISK SECTION -->
 
       <!-- ================================================================
-           📅 PENDING APPOINTMENT REQUESTS
+           📅 PENDING APPOINTMENT REQUESTS (collapsible)
       ================================================================= -->
       {{#if appointments.length}}
       <div class="mt-5" style="border:2px solid #fde68a;border-radius:14px;overflow:hidden;">
 
-        <!-- Header -->
-        <div style="background:linear-gradient(135deg,#78350f,#92400e);padding:14px 18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+        <!-- Header — click to expand/collapse -->
+        <div
+          onclick="toggleAppts()"
+          style="background:linear-gradient(135deg,#78350f,#92400e);padding:14px 18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;cursor:pointer;user-select:none;"
+        >
           <div style="display:flex;align-items:center;gap:10px;">
             <span style="font-size:1.4rem;">📅</span>
             <div>
@@ -168,22 +171,23 @@
                 New Appointment Requests
                 <span style="background:#fde68a;color:#78350f;padding:1px 10px;border-radius:999px;font-size:.75rem;margin-left:6px;">{{appointments.length}} pending</span>
               </p>
-              <p style="color:#fde68a;font-size:.72rem;margin:0;">Students are waiting for a schedule to be assigned</p>
+              <p style="color:#fde68a;font-size:.72rem;margin:0;">Click to view — students waiting for a schedule</p>
             </div>
           </div>
-          <a href="/guidance/appointments" style="background:#fff;color:#92400e;padding:5px 14px;border-radius:8px;font-size:.75rem;font-weight:700;text-decoration:none;">
-            Manage All →
-          </a>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <a href="/guidance/appointments" onclick="event.stopPropagation()" style="background:#fff;color:#92400e;padding:5px 14px;border-radius:8px;font-size:.75rem;font-weight:700;text-decoration:none;">
+              Manage All →
+            </a>
+            <span id="apptChevron" style="color:#fde68a;font-size:1.1rem;transition:transform .25s;">▼</span>
+          </div>
         </div>
 
-        <!-- Appointment list -->
-        <div style="background:#fffbeb;padding:14px 16px;display:flex;flex-direction:column;gap:8px;">
+        <!-- Collapsible body — hidden by default -->
+        <div id="apptBody" style="display:none;background:#fffbeb;padding:14px 16px;display:none;flex-direction:column;gap:8px;">
           {{#each appointments}}
           <div style="background:#fff;border:1.5px solid #fde68a;border-radius:10px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-
             <div style="flex:1;min-width:160px;">
               <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px;">
-                <!-- ML Risk badge if available -->
                 {{#if this.mlRiskLevel}}
                   {{#if (eq this.mlRiskColor 'red')}}
                     <span style="background:#fee2e2;color:#b91c1c;padding:1px 8px;border-radius:999px;font-size:.65rem;font-weight:700;">🔴 High Risk</span>
@@ -202,16 +206,26 @@
                 Submitted {{formatDateTime this.createdAt}}
               </p>
             </div>
-
             <a href="/guidance/appointments" style="background:#166534;color:#fff;padding:5px 14px;border-radius:8px;font-size:.72rem;font-weight:700;text-decoration:none;white-space:nowrap;">
               Assign Slot →
             </a>
-
           </div>
           {{/each}}
         </div>
 
       </div>
+
+      <script>
+      function toggleAppts() {
+        var body    = document.getElementById('apptBody');
+        var chevron = document.getElementById('apptChevron');
+        if (!body) return;
+        var isHidden = body.style.display === 'none' || body.style.display === '';
+        body.style.display    = isHidden ? 'flex' : 'none';
+        body.style.flexDirection = 'column';
+        chevron.style.transform  = isHidden ? 'rotate(180deg)' : 'rotate(0deg)';
+      }
+      </script>
       {{/if}}
       <!-- END PENDING APPOINTMENTS SECTION -->
 
