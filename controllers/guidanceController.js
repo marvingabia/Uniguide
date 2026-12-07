@@ -1,7 +1,7 @@
 import { Application, User, Announcement, Appointment, Notification, StudentProfile, CounselingSession, TimeSlot } from '../models/index.js';
 import { FirestoreAdapter } from '../models/firestore-adapter.js';
 import { createNotification, notifyAllRole } from '../utils/notifications.js';
-import { findBestWaitlistMatch, trainModel, predictNoShow, isModelStale, getModelStats } from '../utils/appointmentML.js';
+import { findBestWaitlistMatch, trainModel, predictNoShow, isModelStale, getModelStats, sortByPriority } from '../utils/appointmentML.js';
 import { Op } from 'sequelize';
 
 // Shared helper — fetch notifications for the sidebar (with limit to save quota)
@@ -835,12 +835,16 @@ export const manageAppointments = async (req, res) => {
           h.cancelRate = h.total > 0 ? h.cancelled / h.total : 0;
         }
 
-        // Attach ML prediction to each active appointment
+        // Attach ML prediction + priority score to each active appointment
         appointments = appointments.map(appt => {
           const history    = studentHistoryMap[appt.userId] || { cancelRate: 0, total: 0 };
           const prediction = predictNoShow(appt, history);
           return { ...appt, mlPrediction: prediction };
         });
+
+        // ── Sort by ML Priority Queue ──────────────────────────────
+        // Assigns priorityScore, priorityLabel, priorityRank, queuePosition
+        appointments = sortByPriority(appointments, studentHistoryMap);
 
         mlStats = getModelStats();
         console.log(`✅ ML predictions attached to ${appointments.length} appointments`);

@@ -574,3 +574,148 @@ export function recommendSlotWithRisk(purpose, student, studentHistory, availabl
 
   return { slotResult, riskResult, strategy };
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SECTION 6 — ML PRIORITY QUEUE SCORING
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * PURPOSE URGENCY WEIGHTS
+ * Higher = more urgent = gets scheduled first
+ * Based on psychological/academic impact of the concern
+ */
+const PURPOSE_URGENCY = {
+  // CRITICAL — immediate intervention needed
+  'Crisis Intervention':  40,
+  'Mental Health':        35,
+
+  // HIGH — sensitive personal concerns
+  'Personal Concern':     30,
+  'Family Concern':       28,
+  'Counseling Session':   25,
+
+  // MODERATE — academic/career impact
+  'Behavioral Concern':   20,
+  'Academic Concern':     18,
+  'Career Counseling':    15,
+  'Scholarship Concern':  12,
+
+  // LOW — general inquiries
+  'Consultation':         8,
+  'General Inquiry':      5,
+};
+
+/**
+ * computePriorityScore
+ *
+ * Computes a priority score for a pending appointment.
+ * Higher score = should be scheduled first.
+ *
+ * Score breakdown:
+ *   Risk Level Weight    (HIGH=50, MODERATE=30, LOW=10)
+ *   Purpose Urgency      (Crisis=40 ... General=5)
+ *   Wait Time Bonus      (+1 per day waiting, capped at 20)
+ *   First-timer Bonus    (+10 if no appointment history)
+ *
+ * @param {object} appointment   - The appointment record
+ * @param {object} studentHistory - { cancelRate, total }
+ * @returns {object} { score, breakdown, priorityLabel, priorityColor }
+ */
+export function computePriorityScore(appointment, studentHistory = {}) {
+  let score = 0;
+  const breakdown = {};
+
+  // ── 1. Risk Level Weight ─────────────────────────────────────
+  // High risk students need earlier slots → higher priority
+  const riskWeights = { HIGH: 50, MODERATE: 30, LOW: 10 };
+  const riskWeight  = riskWeights[appointment.mlRiskLevel] || 30;
+  score            += riskWeight;
+  breakdown.riskWeight = riskWeight;
+
+  // ── 2. Purpose Urgency ───────────────────────────────────────
+  const purpose = appointment.purpose || '';
+  let urgency   = PURPOSE_URGENCY[purpose] || 0;
+
+  // Partial match if exact not found
+  if (!urgency) {
+    for (const [key, val] of Object.entries(PURPOSE_URGENCY)) {
+      if (purpose.toLowerCase().includes(key.toLowerCase()) ||
+          key.toLowerCase().includes(purpose.toLowerCase())) {
+        urgency = val;
+        break;
+      }
+    }
+  }
+  score            += urgency;
+  breakdown.urgency = urgency;
+
+  // ── 3. Wait Time Bonus ───────────────────────────────────────
+  // Longer wait = higher priority (fairness)
+  const waitDays  = appointment.createdAt
+    ? Math.floor((Date.now() - new Date(appointment.createdAt).getTime()) / 86400000)
+    : 0;
+  const waitBonus = Math.min(waitDays, 20);
+  score           += waitBonus;
+  breakdown.waitBonus = waitBonus;
+  breakdown.waitDays  = waitDays;
+
+  // ── 4. First-timer Bonus ─────────────────────────────────────
+  // Students with no appointment history get a small boost
+  const firstTimer = (studentHistory.total || 0) === 0;
+  if (firstTimer) {
+    score           += 10;
+    breakdown.firstTimer = 10;
+  }
+
+  // ── Priority Label ───────────────────────────────────────────
+  let priorityLabel, priorityColor, priorityRank;
+  if (score >= 80) {
+    priorityLabel = '🔴 Critical';    priorityColor = 'red';    priorityRank = 1;
+  } else if (score >= 55) {
+    priorityLabel = '🟠 High';        priorityColor = 'orange'; priorityRank = 2;
+  } else if (score >= 35) {
+    priorityLabel = '🟡 Moderate';    priorityColor = 'yellow'; priorityRank = 3;
+  } else {
+    priorityLabel = '🟢 Standard';    priorityColor = 'green';  priorityRank = 4;
+  }
+
+  return { score, breakdown, priorityLabel, priorityColor, priorityRank };
+}
+
+/**
+ * sortByPriority
+ *
+ * Sorts an array of appointments by priority score (highest first).
+ * Attaches priorityScore, priorityLabel, priorityColor, priorityRank to each.
+ *
+ * @param {Array}  appointments
+ * @param {object} studentHistoryMap - { userId: { cancelRate, total } }
+ * @returns {Array} sorted appointments with priority fields attached
+ */
+export function sortByPriority(appointments, studentHistoryMap = {}) {
+  const withScores = appointments.map((appt, idx) => {
+    const history  = studentHistoryMap[appt.userId] || {};
+    const priority = computePriorityScore(appt, history);
+    return {
+      ...appt,
+      priorityScore: priority.score,
+      priorityLabel: priority.priorityLabel,
+      priorityColor: priority.priorityColor,
+      priorityRank:  priority.priorityRank,
+      priorityBreakdown: priority.breakdown,
+      // Queue position shown to guidance counselor (1 = serve first)
+      queuePosition: idx + 1,
+    };
+  });
+
+  // Sort by score descending, then by createdAt ascending (older first on tie)
+  withScores.sort((a, b) => {
+    if (b.priorityScore !== a.priorityScore) return b.priorityScore - a.priorityScore;
+    return new Date(a.createdAt) - new Date(b.createdAt);
+  });
+
+  // Re-assign queue positions after sort
+  withScores.forEach((appt, idx) => { appt.queuePosition = idx + 1; });
+
+  return withScores;
+}
