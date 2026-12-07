@@ -1027,6 +1027,45 @@ export const rescheduleAppointment = async (req, res) => {
   }
 };
 
+// Delete appointment record (guidance only)
+export const deleteAppointment = async (req, res) => {
+  try {
+    const apptId = req.params.id;
+
+    // Get the appointment first to notify student
+    const all  = await FirestoreAdapter.getCollectionData('appointmentRequests');
+    const appt = all.find(a => a.id === apptId);
+
+    if (!appt) {
+      req.flash('error', 'Appointment not found.');
+      return res.redirect('/guidance/appointments');
+    }
+
+    // Delete from Firestore
+    await FirestoreAdapter.deleteDocument('appointmentRequests', apptId);
+
+    // Notify the student
+    if (appt.userId) {
+      await FirestoreAdapter.createNotification({
+        userId:  appt.userId,
+        role:    'student',
+        type:    'danger',
+        title:   '🗑️ Appointment Record Deleted',
+        message: `Your appointment record for "${appt.purpose}" has been removed by the guidance office.`,
+        isRead:  false,
+      }).catch(() => {});
+    }
+
+    console.log(`🗑️ Appointment deleted: ${appt.firstName} ${appt.lastName} — ${appt.purpose}`);
+    req.flash('success', `Appointment record for ${appt.firstName} ${appt.lastName} deleted.`);
+    res.redirect('/guidance/appointments');
+  } catch (err) {
+    console.error('Delete appointment error:', err.message);
+    req.flash('error', 'Failed to delete appointment.');
+    res.redirect('/guidance/appointments');
+  }
+};
+
 // Notifications page
 // View Notifications
 export const viewNotifications = async (req, res) => {

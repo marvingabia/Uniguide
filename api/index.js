@@ -959,6 +959,7 @@ app.post('/guidance/users', requireRole('guidance','cashier'), guidance.createSt
 app.get('/guidance/appointments', requireRole('guidance'), guidance.manageAppointments);
 app.post('/guidance/appointments/:id/update', requireRole('guidance'), guidance.updateAppointment);
 app.post('/guidance/appointments/:id/reschedule', requireRole('guidance'), guidance.rescheduleAppointment);
+app.post('/guidance/appointments/:id/delete', requireRole('guidance'), guidance.deleteAppointment);
 app.get('/guidance/time-slots', requireRole('guidance'), guidance.manageTimeSlots);
 app.post('/guidance/time-slots', requireRole('guidance'), guidance.createTimeSlots);
 app.post('/guidance/time-slots/:id/delete', requireRole('guidance'), guidance.deleteTimeSlot);

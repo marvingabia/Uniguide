@@ -461,6 +461,30 @@
 
                         {{/if}}
 
+                        <!-- Delete button — available on any status -->
+                        <form
+                          action="/guidance/appointments/{{this.id}}/delete"
+                          method="POST"
+                          class="inline"
+                          onsubmit="return confirm('Delete this appointment record for {{this.firstName}} {{this.lastName}}? This cannot be undone.')"
+                        >
+                          <button
+                            type="submit"
+                            style="
+                              background:#fee2e2;
+                              color:#dc2626;
+                              border:1px solid #fca5a5;
+                              border-radius:7px;
+                              padding:5px 10px;
+                              font-size:.7rem;
+                              font-weight:700;
+                              cursor:pointer;
+                            "
+                          >
+                            🗑️ Delete
+                          </button>
+                        </form>
+
                       </div>
 
                     </td>
