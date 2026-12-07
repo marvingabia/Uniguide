@@ -93,6 +93,17 @@
           ⏰ Manage Availability
         </button>
 
+        <button
+          onclick="switchTab('cancelled')"
+          id="tab-cancelled"
+          class="tab-btn"
+        >
+          🔄 Cancellation Log
+          {{#if cancelledLog.length}}
+            <span style="background:#fee2e2;color:#b91c1c;padding:1px 8px;border-radius:999px;font-size:.65rem;font-weight:700;margin-left:4px;">{{cancelledLog.length}}</span>
+          {{/if}}
+        </button>
+
       </div>
 
 
@@ -1414,6 +1425,78 @@
   }
 
 </style>
+
+      <!-- =====================================================
+           CANCELLATION ACTIVITY LOG TAB
+           ===================================================== -->
+      <div id="content-cancelled" class="tab-content">
+
+        {{#if cancelledLog.length}}
+        <div style="border:2px solid #fecaca;border-radius:14px;overflow:hidden;">
+
+          <div style="background:linear-gradient(135deg,#7f1d1d,#991b1b);padding:14px 18px;display:flex;align-items:center;gap:10px;">
+            <span style="font-size:1.3rem;">🔄</span>
+            <div>
+              <p style="color:#fff;font-weight:700;font-size:.95rem;margin:0;">Cancellation Activity Log</p>
+              <p style="color:#fca5a5;font-size:.72rem;margin:0;">
+                Cancelled appointments + ML auto-promotions — real-time slot reallocation
+              </p>
+            </div>
+          </div>
+
+          <div style="background:#fff;padding:14px 16px;display:flex;flex-direction:column;gap:10px;">
+            {{#each cancelledLog}}
+            <div style="border-radius:10px;overflow:hidden;border:1.5px solid #fecaca;">
+
+              <!-- Cancelled row -->
+              <div style="background:#fff5f5;padding:11px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <span style="background:#fee2e2;color:#b91c1c;padding:2px 10px;border-radius:999px;font-size:.68rem;font-weight:700;flex-shrink:0;">❌ Cancelled</span>
+                <div style="flex:1;min-width:140px;">
+                  <p style="font-size:.82rem;font-weight:700;color:#1e293b;margin:0;">{{this.firstName}} {{this.lastName}}</p>
+                  <p style="font-size:.7rem;color:#94a3b8;margin:0;">
+                    {{this.purpose}}
+                    {{#if this.cancelledBy}}&nbsp;·&nbsp;by {{this.cancelledBy}}{{/if}}
+                    {{#if this.assignedDate}}&nbsp;·&nbsp;Was: {{formatDate this.assignedDate}} {{this.assignedTime}}{{/if}}
+                  </p>
+                </div>
+                <p style="font-size:.68rem;color:#94a3b8;margin:0;white-space:nowrap;">{{formatDateTime this.cancelledAt}}</p>
+              </div>
+
+              <!-- ML auto-promotion arrow -->
+              <div style="background:#f0fdf4;padding:9px 14px;display:flex;align-items:center;gap:8px;border-top:1px dashed #fca5a5;flex-wrap:wrap;">
+                <span style="font-size:.85rem;color:#94a3b8;">↓</span>
+                <span style="background:#dcfce7;color:#166534;padding:2px 10px;border-radius:999px;font-size:.68rem;font-weight:700;">🤖 ML Priority Queue</span>
+                <p style="font-size:.7rem;color:#166534;margin:0;">Freed slot auto-reassigned to next highest-priority pending student</p>
+              </div>
+
+              {{#if this.cancelReason}}
+              <div style="background:#fafafa;padding:7px 14px;border-top:1px solid #fecaca;">
+                <p style="font-size:.68rem;color:#9f1239;margin:0;">Reason: {{this.cancelReason}}</p>
+              </div>
+              {{/if}}
+
+            </div>
+            {{/each}}
+          </div>
+
+          <div style="background:#fff5f5;padding:10px 18px;border-top:1px solid #fecaca;">
+            <p style="font-size:.7rem;color:#9f1239;margin:0;">
+              💡 Freed slots are automatically reassigned using ML Priority Score
+              (Risk + Purpose Urgency + Wait Time + First-timer Bonus)
+            </p>
+          </div>
+
+        </div>
+        {{else}}
+        <div class="card text-center py-16">
+          <div style="font-size:2.5rem;margin-bottom:8px;">✅</div>
+          <p class="text-slate-500">No cancellations yet.</p>
+          <p class="text-slate-400 text-xs mt-1">Cancelled appointments and ML auto-promotions will appear here.</p>
+        </div>
+        {{/if}}
+
+      </div>
+      <!-- END CANCELLATION LOG -->
 
 
 <script>

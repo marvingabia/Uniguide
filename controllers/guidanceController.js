@@ -772,8 +772,9 @@ export const createStaffAccount = async (req, res) => {
 export const manageAppointments = async (req, res) => {
   try {
     let appointments = [];
-    let timeSlots = [];
-    let mlStats   = { trained: false, totalSamples: 0 };
+    let timeSlots    = [];
+    let mlStats      = { trained: false, totalSamples: 0 };
+    let cancelledLog = [];
 
     // Fetch from Firestore
     try {
@@ -803,6 +804,17 @@ export const manageAppointments = async (req, res) => {
 
       timeSlots = await FirestoreAdapter.getCollectionData('timeSlots') || [];
       console.log(`⏰ Time slots: Found ${timeSlots.length} time slots`);
+
+      // ── Fetch recently cancelled appointments (for activity log) ──
+      try {
+        const recentCancelled = await FirestoreAdapter.getAppointmentRequests({ status: 'cancelled' }).catch(() => []);
+        cancelledLog = recentCancelled
+          .sort((a, b) => new Date(b.cancelledAt || b.updatedAt || b.createdAt) - new Date(a.cancelledAt || a.updatedAt || a.createdAt))
+          .slice(0, 10);
+        console.log(`📋 Cancelled log: ${cancelledLog.length} recent cancellations`);
+      } catch (e) {
+        console.error('Error fetching cancelled log:', e.message);
+      }
 
       // ── ML: Train / retrain model on historical data ─────────────────────
       try {
@@ -863,6 +875,7 @@ export const manageAppointments = async (req, res) => {
       appointments,
       timeSlots,
       mlStats,
+      cancelledLog,
       notifications, unreadNotifCount
     });
   } catch (error) {
@@ -874,6 +887,7 @@ export const manageAppointments = async (req, res) => {
       appointments: [],
       timeSlots: [],
       mlStats: { trained: false, totalSamples: 0 },
+      cancelledLog: [],
       notifications, unreadNotifCount,
       error: 'Error loading appointments'
     });

@@ -760,10 +760,10 @@ export const deleteApplication = async (req, res) => {
 };
 
 
-// Cancel own appointment (pending only)
+// Cancel own appointment (pending or approved — student can cancel either)
 export const cancelAppointment = async (req, res) => {
   try {
-    const all = await FirestoreAdapter.getCollectionData('appointmentRequests');
+    const all  = await FirestoreAdapter.getCollectionData('appointmentRequests');
     const appt = all.find(a => a.id === req.params.id);
 
     if (!appt || appt.userId !== req.session.user.id) {
@@ -771,17 +771,122 @@ export const cancelAppointment = async (req, res) => {
       return res.redirect('/student/appointments');
     }
 
-    if (appt.status !== 'pending') {
-      req.flash('error', 'Only pending appointments can be cancelled.');
+    if (!['pending', 'approved'].includes(appt.status)) {
+      req.flash('error', 'This appointment can no longer be cancelled.');
       return res.redirect('/student/appointments');
     }
 
+    const cancelledAt = new Date().toISOString();
+
     await FirestoreAdapter.updateAppointmentRequest(req.params.id, {
-      status: 'cancelled',
-      cancelReason: 'Cancelled by student'
+      status:         'cancelled',
+      cancelReason:   'Cancelled by student',
+      cancelledBy:    'student',
+      cancelledAt,
     });
 
-    req.flash('success', 'Appointment cancelled.');
+    // ── Notify guidance counselor ─────────────────────────────
+    try {
+      const guidanceUsers = await FirestoreAdapter.getAllUsers({ role: 'guidance' }).catch(() => []);
+      for (const gUser of guidanceUsers) {
+        await FirestoreAdapter.createNotification({
+          userId:  gUser.id,
+          role:    'guidance',
+          type:    'danger',
+          title:   '❌ Appointment Cancelled by Student',
+          message: `${appt.firstName} ${appt.lastName} cancelled their ${appt.purpose} appointment` +
+                   (appt.assignedDate ? `\n📅 Was scheduled: ${appt.assignedDate} at ${appt.assignedTime || appt.timeSlot}` : '') +
+                   `\n🤖 System will auto-assign freed slot to next priority student.`,
+          appointmentId: req.params.id,
+          isRead:  false,
+        });
+      }
+    } catch (notifErr) {
+      console.error('⚠️ Guidance cancel notif error:', notifErr.message);
+    }
+
+    // ── Waitlist fill — auto-assign freed slot to next priority student ──
+    if (appt.assignedDate && (appt.assignedTime || appt.timeSlot)) {
+      try {
+        const freedSlot = {
+          date:           appt.assignedDate || appt.date,
+          timeSlot:       appt.assignedTime || appt.timeSlot,
+          assignedSlotId: appt.assignedSlotId || null,
+        };
+
+        // Get ALL pending — sort by priority score
+        const allAppts   = await FirestoreAdapter.getCollectionData('appointmentRequests');
+        const pending    = allAppts.filter(a => a.status === 'pending');
+
+        if (pending.length > 0) {
+          // Build history map for priority scoring
+          const histMap = {};
+          for (const a of allAppts) {
+            if (!a.userId) continue;
+            if (!histMap[a.userId]) histMap[a.userId] = { total: 0, cancelled: 0 };
+            if (['done','cancelled','approved'].includes(a.status)) histMap[a.userId].total++;
+            if (a.status === 'cancelled') histMap[a.userId].cancelled++;
+          }
+          for (const uid of Object.keys(histMap)) {
+            histMap[uid].cancelRate = histMap[uid].total > 0
+              ? histMap[uid].cancelled / histMap[uid].total : 0;
+          }
+
+          // Use ML priority sort to pick the best next student
+          const { sortByPriority } = await import('../utils/appointmentML.js');
+          const sorted = sortByPriority(pending, histMap);
+          const next   = sorted[0]; // highest priority pending student
+
+          if (next) {
+            await FirestoreAdapter.updateAppointmentRequest(next.id, {
+              status:         'approved',
+              date:           freedSlot.date,
+              assignedDate:   freedSlot.date,
+              timeSlot:       freedSlot.timeSlot,
+              assignedTime:   freedSlot.timeSlot,
+              assignedSlotId: freedSlot.assignedSlotId,
+              mlAssigned:     true,
+              mlReason:       `🔄 Auto-promoted from priority queue — slot freed by ${appt.firstName} ${appt.lastName}'s cancellation.`,
+              autoFilledFrom: req.params.id,
+            });
+
+            await FirestoreAdapter.createNotification({
+              userId:        next.userId,
+              role:          'student',
+              type:          'success',
+              title:         '🎉 You\'ve Been Promoted — Slot Available!',
+              message:       `Great news! A slot opened up and our system automatically assigned you based on your priority.\n` +
+                             `📅 Date: ${freedSlot.date}\n⏰ Time: ${freedSlot.timeSlot}\n📌 Purpose: ${next.purpose}\n\n` +
+                             `Priority Queue Position: #${next.queuePosition || 1}`,
+              appointmentId: next.id,
+              isRead:        false,
+            });
+
+            // Notify guidance of the auto-promotion
+            const guidanceUsers2 = await FirestoreAdapter.getAllUsers({ role: 'guidance' }).catch(() => []);
+            for (const gUser of guidanceUsers2) {
+              await FirestoreAdapter.createNotification({
+                userId:  gUser.id,
+                role:    'guidance',
+                type:    'success',
+                title:   '🔄 Slot Auto-Filled by ML System',
+                message: `Freed slot from ${appt.firstName} ${appt.lastName}'s cancellation was automatically assigned to:\n` +
+                         `👤 ${next.firstName} ${next.lastName} (${next.purpose})\n` +
+                         `📅 ${freedSlot.date} at ${freedSlot.timeSlot}\n` +
+                         `Priority Score: ${next.priorityScore || 'N/A'}`,
+                isRead:  false,
+              });
+            }
+
+            console.log(`✅ ML Priority Fill: slot from ${appt.firstName} → ${next.firstName} ${next.lastName} (${next.purpose})`);
+          }
+        }
+      } catch (fillErr) {
+        console.error('⚠️ Priority fill error (non-critical):', fillErr.message);
+      }
+    }
+
+    req.flash('success', '✓ Appointment cancelled. If you had a scheduled slot, it has been reassigned to the next student in the priority queue.');
     res.redirect('/student/appointments');
   } catch (err) {
     console.error('Cancel appointment error:', err.message);
