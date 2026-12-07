@@ -675,189 +675,154 @@
         </script>
 
 
-        <!-- Existing Time Slots -->
+        <!-- Existing Time Slots — Collapsible -->
 
-        <div class="card">
+        <div class="card" style="padding:0;overflow:hidden;">
 
-          <h3 class="text-green-700 font-semibold mb-4 text-sm uppercase">
-            📅 Available Time Slots
-          </h3>
-
-
-          {{#if timeSlots.length}}
-
-            <div class="overflow-x-auto">
-
-              <table class="w-full text-sm">
-
-                <thead>
-
-                  <tr>
-
-                    <th>Date</th>
-                    <th>Time</th>
-                    <th>Purpose</th>
-                    <th>Counselor</th>
-                    <th>Capacity</th>
-                    <th>Status</th>
-                    <th>Notes</th>
-                    <th>Actions</th>
-
-                  </tr>
-
-                </thead>
-
-
-                <tbody>
-
-                  {{#each timeSlots}}
-
-                    <tr>
-
-                      <td class="font-medium">
-                        {{formatDate this.date}}
-                      </td>
-
-
-                      <td>
-                        {{#if this.time}}
-                          {{this.time}}
-                        {{else if this.timeSlot}}
-                          {{this.timeSlot}}
-                        {{else}}
-                          —
-                        {{/if}}
-                      </td>
-
-
-                      <td>
-
-                        <span
-                          class="px-2 py-1 rounded-full text-xs font-semibold
-                          {{#if (eq this.purpose 'Counseling')}}
-                            bg-blue-100 text-blue-700
-                          {{else if (eq this.purpose 'Good Moral Pickup')}}
-                            bg-green-100 text-green-700
-                          {{else}}
-                            bg-gray-100 text-gray-700
-                          {{/if}}"
-                        >
-                          {{this.purpose}}
-                        </span>
-
-                      </td>
-
-
-                      <td class="text-xs">
-                        Dr. Dionisio E. Briñosa, Ed.D
-                      </td>
-
-
-                      <td class="text-center">
-
-                        <span
-                          class="{{#if (eq this.bookedCount this.maxSlots)}}text-red-600{{else}}text-green-600{{/if}} font-bold"
-                        >
-                          {{this.bookedCount}}/{{this.maxSlots}}
-                        </span>
-
-                      </td>
-
-
-                      <td class="text-center">
-
-                        {{#if this.isAvailable}}
-
-                          <span class="badge badge-verified">
-                            Available
-                          </span>
-
-                        {{else}}
-
-                          <span class="badge badge-pending">
-                            Disabled
-                          </span>
-
-                        {{/if}}
-
-                      </td>
-
-
-                      <td class="text-xs text-gray-600">
-                        {{this.notes}}
-                      </td>
-
-
-                      <td>
-
-                        <div class="flex gap-2 justify-center">
-
-                          <form
-                            action="/guidance/time-slots/{{this.id}}/toggle"
-                            method="POST"
-                            class="inline"
-                          >
-
-                            <button
-                              type="submit"
-                              class="text-xs px-2 py-1 rounded
-                              {{#if this.isAvailable}}
-                                bg-yellow-100 text-yellow-700
-                              {{else}}
-                                bg-green-100 text-green-700
-                              {{/if}}"
-                            >
-                              {{#if this.isAvailable}}
-                                Disable
-                              {{else}}
-                                Enable
-                              {{/if}}
-                            </button>
-
-                          </form>
-
-
-                          <form
-                            action="/guidance/time-slots/{{this.id}}/delete"
-                            method="POST"
-                            class="inline"
-                            onsubmit="return confirmDeleteSlot(this)"
-                          >
-
-                            <button
-                              type="submit"
-                              class="text-xs px-2 py-1 rounded bg-red-100 text-red-700"
-                            >
-                              Delete
-                            </button>
-
-                          </form>
-
-                        </div>
-
-                      </td>
-
-                    </tr>
-
-                  {{/each}}
-
-                </tbody>
-
-              </table>
-
+          <!-- Header — click to toggle -->
+          <div
+            onclick="toggleTimeSlots()"
+            style="display:flex;align-items:center;justify-content:space-between;padding:14px 18px;cursor:pointer;user-select:none;background:#f0fdf4;border-bottom:1.5px solid #bbf7d0;"
+          >
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span style="font-size:1.1rem;">📅</span>
+              <div>
+                <p style="font-weight:700;color:#166534;font-size:.9rem;margin:0;">
+                  Available Time Slots
+                  {{#if timeSlots.length}}
+                  <span style="background:#166534;color:#fff;padding:1px 10px;border-radius:999px;font-size:.7rem;margin-left:6px;">{{timeSlots.length}} slots</span>
+                  {{/if}}
+                </p>
+                <p style="font-size:.7rem;color:#4b5563;margin:0;">Click to show or hide the schedule table</p>
+              </div>
             </div>
+            <span id="tsChevron" style="color:#166534;font-size:1.1rem;transition:transform .25s;">▼</span>
+          </div>
 
-          {{else}}
+          <!-- Collapsible body — hidden by default -->
+          <div id="tsBody" style="display:none;">
 
-            <p class="text-gray-500 text-sm text-center py-8">
-              No time slots created yet.
-              Create some above to allow students to book appointments.
-            </p>
+            {{#if timeSlots.length}}
 
-          {{/if}}
+              <div class="overflow-x-auto">
+
+                <table class="w-full text-sm">
+
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Time</th>
+                      <th>Purpose</th>
+                      <th>Counselor</th>
+                      <th>Capacity</th>
+                      <th>Status</th>
+                      <th>Notes</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+
+                    {{#each timeSlots}}
+
+                      <tr>
+
+                        <td class="font-medium">
+                          {{formatDate this.date}}
+                        </td>
+
+                        <td>
+                          {{#if this.time}}
+                            {{this.time}}
+                          {{else if this.timeSlot}}
+                            {{this.timeSlot}}
+                          {{else}}
+                            —
+                          {{/if}}
+                        </td>
+
+                        <td>
+                          <span class="px-2 py-1 rounded-full text-xs font-semibold
+                            {{#if (eq this.purpose 'Counseling')}}bg-blue-100 text-blue-700
+                            {{else if (eq this.purpose 'Good Moral Pickup')}}bg-green-100 text-green-700
+                            {{else}}bg-gray-100 text-gray-700{{/if}}">
+                            {{this.purpose}}
+                          </span>
+                        </td>
+
+                        <td class="text-xs">
+                          Dr. Dionisio E. Briñosa, Ed.D
+                        </td>
+
+                        <td class="text-center">
+                          <span class="{{#if (eq this.bookedCount this.maxSlots)}}text-red-600{{else}}text-green-600{{/if}} font-bold">
+                            {{this.bookedCount}}/{{this.maxSlots}}
+                          </span>
+                        </td>
+
+                        <td class="text-center">
+                          {{#if this.isAvailable}}
+                            <span class="badge badge-verified">Available</span>
+                          {{else}}
+                            <span class="badge badge-pending">Disabled</span>
+                          {{/if}}
+                        </td>
+
+                        <td class="text-xs text-gray-600">{{this.notes}}</td>
+
+                        <td>
+                          <div class="flex gap-2 justify-center">
+
+                            <form action="/guidance/time-slots/{{this.id}}/toggle" method="POST" class="inline">
+                              <button type="submit" class="text-xs px-2 py-1 rounded
+                                {{#if this.isAvailable}}bg-yellow-100 text-yellow-700
+                                {{else}}bg-green-100 text-green-700{{/if}}">
+                                {{#if this.isAvailable}}Disable{{else}}Enable{{/if}}
+                              </button>
+                            </form>
+
+                            <form action="/guidance/time-slots/{{this.id}}/delete" method="POST" class="inline"
+                              onsubmit="return confirmDeleteSlot(this)">
+                              <button type="submit" class="text-xs px-2 py-1 rounded bg-red-100 text-red-700">
+                                Delete
+                              </button>
+                            </form>
+
+                          </div>
+                        </td>
+
+                      </tr>
+
+                    {{/each}}
+
+                  </tbody>
+
+                </table>
+
+              </div>
+
+            {{else}}
+
+              <p class="text-gray-500 text-sm text-center py-8" style="padding:24px;">
+                No time slots created yet. Create some above to allow students to book appointments.
+              </p>
+
+            {{/if}}
+
+          </div>
 
         </div>
 
+        <script>
+        function toggleTimeSlots() {
+          var body    = document.getElementById('tsBody');
+          var chevron = document.getElementById('tsChevron');
+          if (!body) return;
+          var hidden = body.style.display === 'none' || body.style.display === '';
+          body.style.display      = hidden ? 'block' : 'none';
+          chevron.style.transform = hidden ? 'rotate(180deg)' : 'rotate(0deg)';
+        }
+        </script>
       </div>
 
     </div>
