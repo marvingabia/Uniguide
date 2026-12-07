@@ -130,7 +130,8 @@
                   ML Priority Queue — Appointment Scheduling Order
                 </p>
                 <p style="color:#a5b4fc;font-size:.72rem;margin:0;">
-                  Sorted by: Risk Level + Purpose Urgency + Wait Time + Student History
+                  <strong style="color:#fde68a;">Priority Rank</strong> = urgency of scheduling order &nbsp;·&nbsp;
+                  <strong style="color:#fde68a;">ML Risk</strong> = cancellation probability (separate score)
                 </p>
               </div>
             </div>
@@ -210,9 +211,14 @@
 
           <!-- Footer legend -->
           <div style="background:#f8f9ff;padding:10px 18px;border-top:1px solid #e2e8f0;">
-            <p style="font-size:.7rem;color:#6d28d9;margin:0;font-weight:600;">
-              📊 Priority Score = Risk Weight (50/30/10) + Purpose Urgency (5–40) + Wait Days (max 20) + First-timer Bonus (10)
-              &nbsp;·&nbsp; Higher score = served first
+            <p style="font-size:.7rem;color:#6d28d9;margin:0 0 3px;font-weight:700;">
+              📊 Priority Rank (left badge) = scheduling urgency order
+            </p>
+            <p style="font-size:.7rem;color:#6d28d9;margin:0 0 3px;">
+              Formula: Risk Weight (50/30/10) + Purpose Urgency (5–40) + Wait Days (max 20) + First-timer Bonus (10)
+            </p>
+            <p style="font-size:.7rem;color:#94a3b8;margin:0;">
+              🤖 ML Risk (right badge) = Naive Bayes cancellation probability — separate from priority score
             </p>
           </div>
 
@@ -233,9 +239,9 @@
                   <th>Notes</th>
                   <th>Status</th>
                   <th>
-                    🤖 ML Risk
+                    🤖 ML Cancel Risk
                     <span
-                      title="Naive Bayes classifier predicts cancellation likelihood based on student history, purpose, and schedule."
+                      title="Naive Bayes cancellation probability — separate from Priority Queue rank above."
                       style="cursor:help;font-size:.7rem;color:#94a3b8;"
                     >ⓘ</span>
                   </th>

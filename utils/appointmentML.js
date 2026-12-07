@@ -670,13 +670,13 @@ export function computePriorityScore(appointment, studentHistory = {}) {
   // ── Priority Label ───────────────────────────────────────────
   let priorityLabel, priorityColor, priorityRank;
   if (score >= 80) {
-    priorityLabel = '🔴 Critical';    priorityColor = 'red';    priorityRank = 1;
+    priorityLabel = '🔴 Priority 1 — Urgent';    priorityColor = 'red';    priorityRank = 1;
   } else if (score >= 55) {
-    priorityLabel = '🟠 High';        priorityColor = 'orange'; priorityRank = 2;
+    priorityLabel = '🟠 Priority 2 — High';       priorityColor = 'orange'; priorityRank = 2;
   } else if (score >= 35) {
-    priorityLabel = '🟡 Moderate';    priorityColor = 'yellow'; priorityRank = 3;
+    priorityLabel = '🟡 Priority 3 — Moderate';   priorityColor = 'yellow'; priorityRank = 3;
   } else {
-    priorityLabel = '🟢 Standard';    priorityColor = 'green';  priorityRank = 4;
+    priorityLabel = '🟢 Priority 4 — Standard';   priorityColor = 'green';  priorityRank = 4;
   }
 
   return { score, breakdown, priorityLabel, priorityColor, priorityRank };
